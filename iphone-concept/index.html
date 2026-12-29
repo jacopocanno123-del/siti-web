@@ -94,17 +94,20 @@
   </section>
 
   <section class="capitolo" id="misura">
-    <div class="palco reale" data-posa="misura"></div>
-    <div class="testo">
-      <h2>Grande così. Sul serio.</h2>
-      <p>Qui il telefono è a grandezza naturale. Appoggia una carta di pagamento allo schermo, dal lato corto, e muovi il cursore finché combacia con la barra.</p>
-      <div class="taratura">
-        <span class="carta" aria-hidden="true"><b>lato corto di una carta, 54 mm</b></span>
-        <label for="scala">Regola la misura</label>
-        <input id="scala" type="range" min="2.6" max="8" step="0.02">
+    <div class="palco reale" data-posa="misura">
+      <div class="confronto" aria-hidden="true">
+        <span class="sagoma scelta"><b class="alto" data-alto>150,0 mm</b><b class="largo" data-largo>71,9 mm</b></span>
+        <span class="sagoma altra"><b data-altra>18 Pro Max</b></span>
       </div>
+    </div>
+    <div class="testo">
+      <h2>Due misure. Trova la tua.</h2>
       <fieldset class="segmenti" data-gruppo="taglia"><legend class="nascosto">Modello</legend></fieldset>
-      <p class="ingombro" data-ingombro aria-live="polite"></p>
+      <div aria-live="polite">
+        <p data-differenza></p>
+        <p class="ingombro" data-ingombro></p>
+      </div>
+      <p class="nota">La linea sottile è la sagoma dell'altro modello, nella stessa scala.</p>
     </div>
   </section>
 

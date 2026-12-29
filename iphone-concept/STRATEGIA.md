@@ -17,7 +17,7 @@ Il confronto dei pesi non è alla pari: la loro pagina contiene molti più conte
 
 ## Scelte e motivi
 - **Opzioni come pulsanti, costo totale accanto a Compra, reso visibile, configurazione salvata:** sono punti che molti negozi sbagliano secondo [Baymard](https://baymard.com/research-articles/current-state-ecommerce-product-page-ux).
-- **Grandezza naturale:** la stessa ricerca segnala la mancanza di immagini in scala. Qui si tara lo schermo con una carta.
+- **Grandezza naturale:** la stessa ricerca segnala la mancanza di immagini in scala. La taratura con una carta è stata provata e tolta: chiedeva un compito a chi guarda. Ora il modello scelto sta davanti alla sagoma dell'altro, nella stessa scala, con le misure sui bordi.
 - **Scroll normale:** [Nielsen Norman Group](https://www.nngroup.com/articles/scrolljacking-101/) sconsiglia di alterarlo. Il film segue lo scorrimento senza bloccarlo, e «Acquista» resta sempre in alto per saltarlo.
 - **Nero per il racconto, chiaro per l'acquisto:** è il linguaggio del marchio.
 

@@ -2,7 +2,7 @@
 
 ## Fatto
 - **Film in una sola ripresa**, guidato dallo scorrimento: apertura con «Pro» cromato, ingresso nell'obiettivo, città notturna che va a fuoco, luci che disegnano il chip, telefono aperto strato per strato, quattro colori
-- Batteria con schermo che si accende, misura reale, configuratore, scheda, domande
+- Batteria con schermo che si accende, confronto delle due misure, configuratore, scheda, domande
 - Modello originale Pro e Pro Max, 4 finiture calibrate a occhio sulle foto ufficiali
 - Provati sulla build: conti, salvataggio, diaframma a mano, scelta del colore nel film, ancore, 320, 820, 844x390 e 1920 px, movimento ridotto, riserva senza 3D, riquadro con regole di sicurezza simili all'artifact
 

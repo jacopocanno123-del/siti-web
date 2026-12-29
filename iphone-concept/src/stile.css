@@ -40,7 +40,7 @@ main{position:relative;z-index:1}
 
 /* il film: un palco fermo, le battute entrano ed escono con lo scorrimento */
 .film{position:relative;height:var(--film,1000svh)}
-.film .palco{top:0;height:100svh;overflow:clip}
+.film .palco{top:0;height:100svh;overflow-x:clip}
 /* il primo fotogramma è un'immagine: si vede subito, poi il 3D le subentra nello stesso punto */
 .apertura{position:absolute;left:0;right:0;top:57.5svh;pointer-events:none;transition:opacity .45s,visibility 0s .45s}
 .apertura img{display:block;width:100%;transform:translateY(-57.5%)}
@@ -48,7 +48,7 @@ main{position:relative;z-index:1}
 @media(min-aspect-ratio:7/4){.apertura{top:0}.apertura img{width:auto;height:100svh;margin:auto;transform:none;position:relative;left:50%;translate:-50%}}
 html[data-pronto] .apertura{opacity:0;visibility:hidden}.senza3d .apertura{display:none}
 .ancora{position:absolute;scroll-margin:0}
-.battuta{position:absolute;z-index:2;pointer-events:none;will-change:opacity,translate}
+.battuta{--dy:0px;translate:0 var(--dy);position:absolute;z-index:2;pointer-events:none;will-change:opacity,translate}
 .battuta:not([data-da="0"]){opacity:0;visibility:hidden}
 .battuta :is(a,button,label,input){pointer-events:auto}
 .battuta h2{font-size:clamp(2.25rem,4.6vw,4.5rem);letter-spacing:-.035em;line-height:1.03}
@@ -64,7 +64,9 @@ html[data-pronto] .apertura{opacity:0;visibility:hidden}.senza3d .apertura{displ
 .sinistra{left:var(--lato);top:50%;transform:translateY(-50%);width:min(31rem,40vw);display:grid;gap:1.3rem}
 .basso{inset:auto var(--lato) 9svh;display:grid;gap:.9rem;justify-items:center;text-align:center}
 .basso h2{max-width:17em}
-.basso::before,.mirino::before{content:'';position:absolute;z-index:-1;inset:-9rem -20vw -14svh;background:linear-gradient(transparent,#00000090 45%,#000000d0);pointer-events:none}
+/* la sfumatura non segue il testo che si muove: resta ferma, piena fino al fondo dello schermo, anche quando la barra del browser si nasconde */
+.basso::before,.mirino::before,.sinistra::before{content:'';position:absolute;z-index:-1;inset:-9rem -20vw calc(-14svh - (100lvh - 100svh));translate:0 calc(var(--dy)*-1);background:linear-gradient(transparent,#0009 42%,#000d 68%,#000 86%);pointer-events:none}
+@media(min-width:821px){.sinistra::before{display:none}}
 .mirino::before{inset:-6rem -10rem;background:radial-gradient(closest-side,#0009,transparent)}
 .mirino{top:calc(var(--testata) + 4svh);left:0;right:0;margin:auto;width:fit-content;display:grid;justify-items:center;gap:.7rem}
 .valore{font:600 clamp(2.5rem,4vw,3.75rem)/1 'SF Pro Display',-apple-system,BlinkMacSystemFont,'Inter Variable',sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
@@ -92,9 +94,18 @@ input[type=radio]{position:absolute;opacity:0;inset:0;width:100%;height:100%;cur
 .autonomia thead :is(th,td){border:0;color:var(--tenue);font-size:.9375rem;padding-bottom:.4rem}
 .autonomia td i{display:block;height:.6rem;border-radius:.3rem;background:var(--testo);width:calc(var(--v)/43*100%);margin-bottom:.45rem;opacity:.35;transition:opacity .4s}
 html[data-taglia=pro] .autonomia td:nth-child(2) i,html[data-taglia=max] .autonomia td:nth-child(3) i{opacity:1}
-.taratura{display:grid;gap:.5rem}
-.carta{display:block;width:calc(54px*var(--mm,3.78));max-width:100%;height:3.6rem;border:2px solid var(--testo);border-bottom:0;border-radius:.7rem .7rem 0 0;margin-bottom:.4rem}
-.carta b{display:grid;place-items:center;height:100%;font-size:.8125rem;font-weight:500;text-align:center}
+/* confronto delle misure: 1 mm vale --u, la stessa scala del telefono in 3D */
+.palco.reale{container-type:size}
+.confronto{--u:min(100cqh/212,100cqw/138);position:absolute;inset:0;pointer-events:none;font-size:.875rem;font-weight:500;font-variant-numeric:tabular-nums}
+.sagoma{position:absolute;left:50%;top:calc(50% + 81.7*var(--u));width:calc(var(--l)*var(--u));height:calc(var(--h)*var(--u));translate:-50% -100%;border-radius:calc(12.5*var(--u));transition:width .5s cubic-bezier(.3,.9,.3,1),height .5s cubic-bezier(.3,.9,.3,1)}
+html[data-taglia=pro] .scelta,html[data-taglia=max] .altra{--l:71.9;--h:150}html[data-taglia=max] .scelta,html[data-taglia=pro] .altra{--l:78;--h:163.4}
+.altra{border:1.5px solid #ffffffa6}
+.altra b{position:absolute;left:0;right:0;text-align:center;font-weight:500}
+html[data-taglia=pro] .altra b{bottom:calc(100% + .45rem)}html[data-taglia=max] .altra b{top:.6rem}
+.sagoma .alto,.sagoma .largo{position:absolute;display:grid;place-items:center;font-weight:500;white-space:nowrap}
+.sagoma .alto{right:calc(100% + 7*var(--u));top:0;bottom:0;border-right:1px solid var(--tenue);padding-right:.7rem}
+.sagoma .largo{top:calc(100% + 5*var(--u));left:0;right:0;border-top:1px solid var(--tenue);padding-top:.45rem}
+.ingombro{margin-top:.6rem;color:var(--tenue);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;max-width:26rem;height:44px;accent-color:var(--azione);margin:0}
 
 .componi{display:grid;grid-template-columns:minmax(0,1fr) 50vw;padding-left:var(--lato)}
@@ -157,7 +168,7 @@ dialog::backdrop{background:#0008}
 .senza3d .film{height:auto}
 .senza3d .film .palco{position:relative;height:auto;overflow:visible;background-size:auto 60svh;background-position:center 11rem;padding:calc(var(--testata) + 3rem) var(--lato) 4rem;display:grid;gap:4rem}
 .senza3d .battuta{position:relative;inset:auto;opacity:1!important;visibility:visible!important;translate:none!important;transform:none;width:auto;justify-items:center;text-align:center}
-.senza3d #misura,.senza3d [href="#misura"],.senza3d .viste{display:none}.senza3d .componi .palco{background:var(--campo) var(--render) center/contain no-repeat;background-origin:content-box}
+.senza3d .viste{display:none}.senza3d .palco.reale{background:none}.senza3d .scelta{background:linear-gradient(160deg,#5b5b60,#2a2a2d)}.senza3d .componi .palco{background:var(--campo) var(--render) center/contain no-repeat;background-origin:content-box}
 .senza3d .battuta .scena{display:block;width:min(100%,34rem);height:auto;margin:0 auto .5rem;border-radius:1.5rem}.senza3d .basso::before,.senza3d .sinistra::before{display:none}
 .senza3d .battuta.piede{margin-top:62svh}.senza3d .segno,.senza3d .scorri,.senza3d .mirino{display:none}
 
@@ -178,7 +189,6 @@ dialog::backdrop{background:#0008}
   .testa{top:calc(var(--testata) + 4svh)}
   .battuta h2{font-size:clamp(2rem,9.4vw,2.75rem)}
   .sinistra{top:auto;bottom:6svh;transform:none;width:auto;right:var(--lato);gap:.8rem;text-align:center;justify-items:center}
-  .sinistra::before{content:'';position:absolute;z-index:-1;inset:-5rem -20vw -6svh;background:linear-gradient(transparent,#000000c0 40%,#000)}
   .basso{bottom:6svh}.mirino .segmenti{width:auto}.mirino .segmenti span{padding:0 .95rem}
   .segno,.segno.alto{font-size:.8125rem}
   .segno span,.segno.alto span{bottom:auto;top:0;translate:0 -50%!important;left:1.6rem;background:#1d1d1fd9;padding:.25rem .55rem;border-radius:.5rem}
@@ -187,8 +197,8 @@ dialog::backdrop{background:#0008}
   .segno[data-lato=s] span{left:auto;right:1.6rem}.segno[data-lato=s]::before{left:auto;right:0}
   .capitolo,.componi{display:block;padding:0}
   .capitolo .palco{position:relative;top:0;height:58svh}
-  .capitolo .palco.reale{height:min(74svh,38rem)}
-  .capitolo .palco.reale{z-index:6}.palco.reale::after{content:'';position:absolute;inset:auto 0 -2px;height:5rem;background:linear-gradient(transparent,var(--campo))}
+  .capitolo .palco.reale{height:min(56svh,32rem)}.capitolo#misura .testo{padding-top:1.4rem}
+  .capitolo .palco.reale{z-index:6}
   .capitolo .testo{min-height:0;padding:2.2rem var(--lato) 4.5rem;gap:1.2rem}
   .segmenti{width:100%}.segmenti label{flex:1}.segmenti span{padding:0 .4rem}
   .componi .palco{position:sticky;top:var(--testata);height:36svh;z-index:4;background:var(--campo)}

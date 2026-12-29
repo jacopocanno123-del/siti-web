@@ -4,13 +4,13 @@ import { PASSO, DURATA } from './tempi.js';
 
 const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
 const radice = document.documentElement, CHIAVE = 'concept-iphone';
-const stato = { taglia: 'pro', finitura: 'borgogna', memoria: 256, cura: 'no', paga: 'intero', fMano: null, vista: 'dorso', scala: 3.78 };
+const stato = { taglia: 'pro', finitura: 'borgogna', memoria: 256, cura: 'no', paga: 'intero', fMano: null, vista: 'dorso' };
 let scena = null;
 
 // --- configurazione da link o da visita precedente ---
 const valida = (k, v) => ({ taglia: v in TAGLIE, finitura: v in NOMI, memoria: v in PREZZI.pro, cura: v in CURA, paga: v === 'intero' || v === 'rate' })[k];
 function carica(coppie) { for (const [k, v] of coppie) if (valida(k, v)) stato[k] = k === 'memoria' ? +v : v; }
-try { carica(Object.entries(JSON.parse(localStorage.getItem(CHIAVE) || '{}'))); stato.scala = +localStorage.getItem(CHIAVE + '-mm') || (matchMedia('(pointer:coarse)').matches ? 6.05 : 3.78); } catch { /* memoria del browser non disponibile */ }
+try { carica(Object.entries(JSON.parse(localStorage.getItem(CHIAVE) || '{}'))); } catch { /* memoria del browser non disponibile */ }
 carica(new URLSearchParams(location.search));
 const scelta = () => ({ taglia: stato.taglia, finitura: stato.finitura, memoria: stato.memoria, cura: stato.cura, paga: stato.paga });
 
@@ -59,10 +59,12 @@ function dipingi(cosa) {
   scrivi('[data-dettaglio]', rate() ? `TAN fisso 0%, telefono ${euro(base)} in tutto.${cura === 'no' ? '' : ` La protezione è ${euro(CURA[cura].mese)} al mese.`} Soggetto ad approvazione.` : 'IVA e spedizione comprese.');
   scrivi('[data-riepilogo]', `${t.nome}, ${NOMI[finitura].toLowerCase()}, ${memoria(gb)}${cura === 'no' ? '' : ', ' + CURA[cura].nome}`);
   scrivi('[data-ore]', String(t.ore));
-  const largo = (taglia === 'pro' ? 71.9 : 78) * stato.scala > innerWidth;
-  scrivi('[data-ingombro]', (largo ? 'Il tuo schermo è più stretto del telefono: qui ne vedi la parte alta, in scala reale. ' : '') + (taglia === 'pro' ? 'iPhone 18 Pro: 150,0 × 71,9 × 8,75 mm, 211 g.' : 'iPhone 18 Pro Max: 163,4 × 78,0 × 8,75 mm, 249 g. Sono 6 mm in più di larghezza e 38 g in più in tasca.'));
+  const pro = taglia === 'pro';
+  scrivi('[data-differenza]', pro ? 'Il più compatto. È 13,4 mm più basso, 6,1 mm più stretto e 38 g più leggero del Pro Max.' : 'Il più grande. Schermo da 6,9 pollici e fino a 43 ore di video, con 38 g in più in tasca.');
+  scrivi('[data-ingombro]', pro ? '150,0 × 71,9 × 8,75 mm, 211 g' : '163,4 × 78,0 × 8,75 mm, 249 g');
+  scrivi('[data-alto]', pro ? '150,0 mm' : '163,4 mm'); scrivi('[data-largo]', pro ? '71,9 mm' : '78,0 mm'); scrivi('[data-altra]', TAGLIE[pro ? 'max' : 'pro'].breve);
   if (!cosa || cosa === 'finitura') { radice.style.setProperty('--render', `url(${globalThis.__risorse?.[`render/${finitura}.webp`] || new URL(`${import.meta.env.BASE_URL}render/${finitura}.webp`, location.href)})`); }
-  if (cosa !== 'scala' && !radice.dataset.pronto && finitura !== 'borgogna') { const v = (n) => globalThis.__risorse?.[`apertura/${n}.webp`] || `${import.meta.env.BASE_URL}apertura/${n}.webp`; $$('.apertura source').forEach((s, i) => { s.srcset = v(finitura + ['-tel', '-largo'][i]); }); $('.apertura img').src = v(finitura); }
+  if (!radice.dataset.pronto && finitura !== 'borgogna') { const v = (n) => globalThis.__risorse?.[`apertura/${n}.webp`] || `${import.meta.env.BASE_URL}apertura/${n}.webp`; $$('.apertura source').forEach((s, i) => { s.srcset = v(finitura + ['-tel', '-largo'][i]); }); $('.apertura img').src = v(finitura); }
   if (cosa) try { localStorage.setItem(CHIAVE, JSON.stringify(scelta())); } catch { /* ignora */ }
   scena?.aggiorna();
 }
@@ -72,11 +74,7 @@ const acquisto = $('#componi');
 const tema = () => { const t = acquisto.getBoundingClientRect().top < innerHeight * 0.45 ? 'chiaro' : 'scuro'; if (radice.dataset.tema !== t) { radice.dataset.tema = t; $('meta[name=theme-color]').content = t === 'chiaro' ? '#f5f5f7' : '#000000'; } };
 addEventListener('scroll', tema, { passive: true }); addEventListener('resize', tema); tema();
 
-// --- grandezza naturale ---
-const scala = $('#scala'); scala.value = stato.scala;
-const tara = () => { stato.scala = +scala.value; radice.style.setProperty('--mm', stato.scala); dipingi('scala'); };
-scala.addEventListener('input', () => { tara(); try { localStorage.setItem(CHIAVE + '-mm', stato.scala); } catch { /* ignora */ } });
-tara();
+dipingi();
 
 // --- consiglio sulla memoria ---
 const usati = $('#usati'); let consigliata = 256;

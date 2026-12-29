@@ -144,19 +144,19 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
   function testi() {
     for (const b of battute) {
       const entra = b.da <= 0 ? 1 : tra(T, b.da, b.da + 0.35), esce = tra(T, b.a - 0.35, b.a), o = +(entra * (1 - esce)).toFixed(3); if (o === b.o) continue; b.o = o;
-      b.el.style.opacity = o; b.el.style.visibility = o < 0.01 ? 'hidden' : 'visible'; b.el.style.translate = ridotto.matches ? '' : `0 ${((1 - entra) * 34 - esce * 34).toFixed(1)}px`;
+      b.el.style.opacity = o; b.el.style.visibility = o < 0.01 ? 'hidden' : 'visible'; b.el.style.setProperty('--dy', ridotto.matches ? '0px' : ((1 - entra) * 34 - esce * 34).toFixed(1) + 'px');
     }
   }
 
   // ================= DOPO IL FILM =================
   function posa(p, R) {
     if (p === FILM) return vistaFilm(T, R);
-    const m = MISURE[stato.taglia]; let rot, foco = [0, 0, 0], mm, clip = false, sopra = 0;
+    const m = MISURE[stato.taglia]; let rot, foco = [0, 0, 0], mm, sopra = 0;
     if (p.posa === 'batteria') { rot = [-0.3, 0.42, 0.06]; mm = stretto.matches ? 172 : 186; }
-    else if (p.posa === 'misura') { rot = [0, 0, 0]; mm = R.h / stato.scala; foco = [0, Math.max(0, m.h / 2 + 6 - mm / 2), m.d / 2]; clip = stretto.matches; }
+    else if (p.posa === 'misura') { rot = [0, 0, 0]; mm = Math.max(212, 138 * R.h / R.w); foco = [0, (MISURE.max.h - m.h) / 2, m.d / 2]; } // stessa scala di .confronto nel foglio di stile; i due modelli poggiano sulla stessa base
     else { rot = VISTE[stato.vista]; mm = stretto.matches ? 178 : Math.max(196, (m.h + 8) * R.h / (R.h - 118)); sopra = stretto.matches ? 0 : 30; } // sotto restano i pulsanti per girarlo
-    if (p.posa !== 'misura') mm = Math.max(mm, (m.w + 26) * R.h / R.w); // palco stretto: si allontana, mai nella misura reale
-    return { q: quat([rot[0] + p.gira[1], rot[1] + p.gira[0], rot[2]], 'ZXY'), foco: new THREE.Vector3(...foco), mm, clip: clip ? R.x : 0, x: R.x + R.w / 2, y: R.y + R.h / 2 - sopra, h: R.h };
+    if (p.posa !== 'misura') mm = Math.max(mm, (m.w + 26) * R.h / R.w); // palco stretto: si allontana, tranne nel confronto delle misure
+    return { q: quat([rot[0] + p.gira[1], rot[1] + p.gira[0], rot[2]], 'ZXY'), foco: new THREE.Vector3(...foco), mm, clip: 0, x: R.x + R.w / 2, y: R.y + R.h / 2 - sopra, h: R.h };
   }
   const riquadro = (el) => { const b = el.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
   const mescola = (a, b, t) => ({ q: a.q.clone().slerp(b.q, t), foco: a.foco.clone().lerp(b.foco, t), mm: Math.exp(mix(Math.log(a.mm), Math.log(b.mm), t)), clip: mix(a.clip, b.clip, t), x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), h: mix(a.h, b.h, t) });
