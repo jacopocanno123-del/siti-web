@@ -6,10 +6,12 @@ import { creaLettere } from './lettere.js';
 import { creaCitta } from './citta.js';
 import { creaInterno, CHIP } from './interno.js';
 import { DURATA, SOSTE } from './tempi.js';
+import { creaFilmato, FINE } from './filmato.js';
 
 const PI = Math.PI, FOV = 24, TAN = Math.tan((FOV / 2) * PI / 180), COLORI = ['borgogna', 'ghiacciaio', 'argento', 'nero'];
 const VISTE = { dorso: [0.12, PI + 0.5, 0], fronte: [0.04, -0.34, 0], lato: [0.1, PI / 2 + 0.16, 0] };
 const CHIAVE = { borgogna: 2.6, ghiacciaio: 0.6, argento: 0.35, nero: 2.8 }; // intensità della luce principale per finitura
+const FILMATE = ['borgogna']; // finiture di cui esiste la ripresa
 const LAMA = -7.9, FORO = 2.95; // piano delle lamelle e raggio del foro a ƒ/1.48, in millimetri
 const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), tra = (x, a, b) => { const t = lim((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); }, mix = (a, b, t) => a + (b - a) * t;
 // valore a un certo istante: tra una chiave e l'altra il movimento parte e si ferma morbido
@@ -67,15 +69,30 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
 
   // ================= FILM =================
   let T = 0, saluto = ridotto.matches ? 1 : 0, tempo = 0, f = 1.48; const peso = { borgogna: 0, ghiacciaio: 0, argento: 0, nero: 0 };
-  function vistaFilm(T, R) {
-    const asp = W / H, alto = asp < 0.8, bassa = H < 560 ? 1.3 : 1, u = c_e('pro', stato.finitura)?.userData, A = u ? [u.asse[0], u.asse[1], LAMA] : [0, 0, LAMA], C = [CHIP[0], CHIP[1], CHIP[2] + 0.4];
+  function vistaFilm(T, R, W_ = W, H_ = H) {
+    const W = W_, H = H_, asp = W / H, alto = asp < 0.8, bassa = H < 560 ? 1.3 : 1, u = c_e('pro', stato.finitura)?.userData, A = u ? [u.asse[0], u.asse[1], LAMA] : [0, 0, LAMA], C = [CHIP[0], CHIP[1], CHIP[2] + 0.4];
     const g = 1 - tra(T, 0.05, 0.9), eroe = alto ? 150 / 0.84 / asp : Math.max(150 / 0.55 / asp, 150) * bassa, scoppio = alto ? 284 : Math.max(246, 345 / asp, 88 * R.h / Math.max(60, 0.55 * R.h - 150)), spazio = Math.max(80, cimaColori - 80), fila = Math.max(alto ? 218 / 0.94 / asp : Math.max(244, 370 / asp), R.h * (alto ? 180 : 162) / spazio), yFila = (66 + spazio / 2) / R.h; // la fila sta sempre tra la barra e il titolo
     const rot = chiavi(T, [[0, [alto ? -1.12 : -1.2, PI + FILM.gira[0] * g, PI / 2]], [1.35, [0.16, PI + 0.42, 0.1]], [2.4, [0, PI, 0]], [3.4, [0, PI, 0]], [3.41, [0, 0, 0]], [7.3, [0, 0, 0]], [8.2, [-0.5, 0.32, 0.12]], [9.3, alto ? [-0.98, 0.42, 0.2] : [0.16, 0.92, 0]], [10, alto ? [-0.94, 0.52, 0.2] : [0.18, 0.8, 0]], [11, [0.06, PI + 0.36, 0]], [DURATA, VISTE.dorso]]);
     const foco = chiavi(T, [[0, [0, 0, 0]], [1.35, A], [3.4, A], [3.41, C], [8.2, C], [9.3, alto ? [0, 4, 20] : [0, 0, 22]], [10, alto ? [0, 4, 20] : [0, 0, 22]], [11, [0, 0, 0]]]);
     const mm = Math.exp(chiavi(T, [[0, Math.log(eroe)], [1.35, Math.log(alto ? 118 : 72)], [2.4, Math.log(alto ? 26 : 17)], [3.4, Math.log(alto ? 4.2 : 2.6)], [3.41, Math.log(62)], [7.3, Math.log(alto ? 80 : 62)], [8.2, Math.log(alto ? 74 : 48)], [9.3, Math.log(scoppio)], [10, Math.log(scoppio * 0.97)], [11, Math.log(fila)], [12.5, Math.log(fila)], [DURATA, Math.log(Math.max(196, 98 / asp))]]));
     const x = chiavi(T, [[0, 0.5], [1.35, alto ? 0.5 : W < 1200 ? 0.74 : 0.66], [2.4, 0.5], [8.2, 0.5], [9.3, alto ? 0.46 : 0.65], [10, alto ? 0.46 : 0.65], [11, 0.5]]), y = chiavi(T, [[0, alto ? 0.505 : bassa > 1 ? 0.52 : 0.575], [1.35, alto ? 0.4 : 0.5], [2.4, 0.5], [7.3, alto ? 0.42 : 0.44], [8.2, alto ? 0.42 : 0.44], [9.3, alto ? 0.39 : 0.55], [10, alto ? 0.39 : 0.55], [11, yFila], [12.5, yFila], [DURATA, 0.5]]);
-    const q = quat(rot); if (T < 3.4 || T > 7.4) q.premultiply(q0.setFromEuler(eu.set(punta.vy * 0.05, punta.vx * 0.09, 0, 'XYZ')));
+    const q = quat(rot); if (T < 3.4 || T > 7.4) q.premultiply(q0.setFromEuler(eu.set(punta.vy * 0.05 * libero, punta.vx * 0.09 * libero, 0, 'XYZ')));
     return { q, foco: new THREE.Vector3(...foco), mm, clip: 0, x: R.x + R.w * x, y: R.y + R.h * y, h: R.h };
+  }
+  // --- apertura filmata: solo per la finitura ripresa; se si trascina il telefono torna il 3D, che si gira davvero ---
+  let filmato = null, forza = 0, libero = 1;
+  const risorsa = (f) => globalThis.__risorse?.['filmato/' + f] || `${import.meta.env.BASE_URL}filmato/${f}`;
+  function mostraFilmato(dt, R) {
+    const asp = W / H, alto = asp < 0.8, adatto = (asp <= 0.62 || asp >= 1.2) && FILMATE.includes(stato.finitura) && !leggero && !navigator.connection?.saveData;
+    if (filmato && filmato.alto !== alto) { filmato.spegni(); filmato = null; forza = 0; }
+    if (adatto && !filmato && T < FINE) { filmato = creaFilmato(FILM.el, { alto, quanti: 60, via: risorsa, segnale: () => { if (filmato) filmato.arrivato = true; sporco = true; } }); filmato.alto = alto; }
+    // finché arriva il primo gruppo di fotogrammi resta l'immagine d'apertura, che è il fotogramma zero
+    document.documentElement.classList.toggle('attesa', !!(adatto && filmato?.vivo && !filmato.arrivato && T < 0.02));
+    const vuole = filmato?.vivo && filmato.arrivato && adatto && Math.hypot(...FILM.gira) < 0.02 ? 1 : 0;
+    if (forza !== vuole) { forza = ridotto.matches || (vuole && T < 0.02) ? vuole : vuole ? Math.min(1, forza + dt / 0.5) : Math.max(0, forza - dt / 0.18); sporco = true; }
+    libero = 1 - forza * (1 - tra(T, 1.42, 1.8)); if (!filmato?.vivo) return false;
+    const rf = filmato.formato, rif = vistaFilm(T, { x: 0, y: 0, w: rf.w, h: rf.h }, rf.w, rf.h), v = vistaFilm(T, R);
+    filmato.disegna(T, W, H, R, v, rif, forza); return forza === 1 && T < 1.2; // coperto del tutto: il 3D può riposare
   }
   const apertura = (T) => chiavi(T, [[0, 1.48], [1.35, 4], [2.2, 4], [3.1, 1.48], [4.75, 1.48], [5.95, 4]]);
 
@@ -223,13 +240,14 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
     for (const p of palchi) if (Math.abs(p.vel) > 0.01) { p.gira[0] += p.vel * dt; p.vel *= Math.exp(-3.2 * dt); sporco = true; }
 
     r.setScissorTest(true); r.setScissor(0, 0, W, H); r.clear(); nascondi(); testi(); if (girabile !== (T < 0.9)) { girabile = T < 0.9; FILM.el.toggleAttribute('data-gira', girabile); }
+    const coperto = mostraFilmato(dt, FILM.R);
     const intero = [0, 0, W, H], bat = palchi[1], accesa = (R) => tra(R.y / H, 0.75, 0.1), acc = (p, R) => (p === bat ? 1.0001 - tra(R.y / H, 0.05, 0.7) : 1);
     if (stretto.matches) {
       for (const p of palchi) {
         const R = p.R; if (R.y > H || R.y + R.h < 0) continue; const basso = p === FILM ? Math.min(H, fine) : R.y + R.h, taglio = [0, H - basso, W, basso - R.y]; r.setScissor(...taglio);
-        if (p === FILM) giraFilm(R, dt, taglio, vistaFilm(T, R), tra(fine / R.h, 0.4, 0.95)); else disegna(ammorbidisci(p, posa(p, R), dt), taglio, stato.taglia, acc(p, R), p === bat ? 1 - tra(R.y / H, 0.3, 0.8) : 1);
+        if (p === FILM) { if (!coperto) giraFilm(R, dt, taglio, vistaFilm(T, R), tra(fine / R.h, 0.4, 0.95)); } else disegna(ammorbidisci(p, posa(p, R), dt), taglio, stato.taglia, acc(p, R), p === bat ? 1 - tra(R.y / H, 0.3, 0.8) : 1);
       }
-    } else if (nelFilm) { giraFilm(FILM.R, dt, intero, vistaFilm(T, FILM.R)); grande.vivo = null; }
+    } else if (nelFilm) { if (!coperto) giraFilm(FILM.R, dt, intero, vistaFilm(T, FILM.R)); grande.vivo = null; }
     else {
       let i = 0, t = 0; for (let j = 1; j < palchi.length; j++) { const y = palchi[j].S.y / H; if (y < 0.05) i = j; else { if (y < 0.95) t = tra(0.95 - y, 0, 0.9); break; } }
       const A = palchi[i], RA = { ...A.R }; if (A === FILM) RA.y = 0; let v = posa(A, RA), a = acc(A, RA); if (t) { const B = palchi[i + 1], RB = { ...B.R }; if (i === 0) RB.y = 0; v = mescola(v, posa(B, RB), t); a = B === bat ? tra(t, 0.45, 1) : 1; }

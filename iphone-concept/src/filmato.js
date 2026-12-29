@@ -1,14 +1,15 @@
 // Apertura filmata: fotogrammi disegnati su una tela 2D sopra il 3D, scelti dallo scorrimento.
-// Nasce dalla ripresa del modello stesso, quindi ogni fotogramma si allinea alla macchina da presa del 3D e gli cede il posto.
+// Render a luce fisica del modello originale, con la stessa macchina da presa del 3D: ogni fotogramma si allinea alla macchina da presa del 3D e gli cede il posto.
+import RIQUADRI from './filmato-dati.js';
 export const FINE = 1.45, CEDE = [1.22, 1.42]; // ultimo istante ripreso; tratto in cui il 3D subentra
-const FORMATI = { largo: { w: 1680, h: 720 }, alto: { w: 405, h: 720 } };
+const FORMATI = { largo: { w: 1680, h: 720, tot: 960 }, alto: { w: 405, h: 720, tot: 880 } }; // tot: la ripresa continua sotto l'inquadratura, per gli schermi più alti
 
 export function creaFilmato(palco, { alto, quanti, via, segnale }) {
-  const f = FORMATI[alto ? 'alto' : 'largo'], tela = document.createElement('canvas'), c = tela.getContext('2d'), img = [];
+  const f = FORMATI[alto ? 'alto' : 'largo'], tela = document.createElement('canvas'), c = tela.getContext('2d'), img = [], quadri = RIQUADRI[alto ? 'alto' : 'largo'];
   tela.className = 'filmato'; tela.setAttribute('aria-hidden', 'true'); palco.prepend(tela);
-  let vivo = true, ultimo = -1, vista = -1, forma = '';
+  let vivo = true, vista = -1, forma = '';
   const nome = (i) => via(`${alto ? 'alto' : 'largo'}/${String(i).padStart(2, '0')}.webp`);
-  const prendi = async (i) => { const x = new Image(); x.src = nome(i); await x.decode(); if (vivo) img[i] = x; };
+  const prendi = async (i) => { if (!quadri[i]) return; const x = new Image(); x.src = nome(i); await x.decode(); if (vivo) img[i] = x; };
   // prima un fotogramma ogni otto, poi quelli in mezzo: lo scorrimento funziona anche mentre arrivano
   const pronto = (async () => {
     await prendi(0); const giri = [8, 4, 2, 1], fatti = new Set([0]);
@@ -29,7 +30,11 @@ export function creaFilmato(palco, { alto, quanti, via, segnale }) {
       const chiave = [i, w, h, s.toFixed(4), v.x.toFixed(1), v.y.toFixed(1)].join(); if (chiave === forma) return; forma = chiave;
       if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
       c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.imageSmoothingQuality = 'high';
-      c.drawImage(img[i], (v.x - R.x - rif.x * s) * d, (v.y - R.y - rif.y * s) * d, f.w * s * d, f.h * s * d); ultimo = i;
+      // dove la ripresa finisce prima dello schermo il bordo sfuma nel nero, mai un taglio netto
+      const x0 = (v.x - R.x - rif.x * s) * d, y0 = (v.y - R.y - rif.y * s) * d, x1 = x0 + f.w * s * d, y1 = y0 + f.tot * s * d, q = 0.16 * h, [qx, qy, ql, qa] = quadri[i];
+      c.drawImage(img[i], x0 + qx * (x1 - x0), y0 + qy * (y1 - y0), ql * (x1 - x0), qa * (y1 - y0));
+      const velo = (a, b, c0, d0, rx, ry, rw, rh) => { const g = c.createLinearGradient(a, b, c0, d0); g.addColorStop(0, '#0000'); g.addColorStop(0.9, '#000'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(rx, ry, rw, rh); };
+      if (y1 < h - 1) velo(0, y1 - q, 0, y1, 0, y1 - q, w, q + 2); if (x1 < w - 1) velo(x1 - q, 0, x1, 0, x1 - q, 0, q + 2, h);
     },
   };
 }
