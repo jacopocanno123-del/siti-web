@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "unico": "vite build && node tools/file-unico.mjs",
-    "pubblica": "vite build && rm -rf ../docs/iphone-concept && mkdir -p ../docs && cp -r dist ../docs/iphone-concept"
+    "pubblica": "vite build && mkdir -p ../docs/iphone-concept && cp -r dist/. ../docs/iphone-concept/"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",

@@ -62,6 +62,7 @@ function dipingi(cosa) {
   const largo = (taglia === 'pro' ? 71.9 : 78) * stato.scala > innerWidth;
   scrivi('[data-ingombro]', (largo ? 'Il tuo schermo è più stretto del telefono: qui ne vedi la parte alta, in scala reale. ' : '') + (taglia === 'pro' ? 'iPhone 18 Pro: 150,0 × 71,9 × 8,75 mm, 211 g.' : 'iPhone 18 Pro Max: 163,4 × 78,0 × 8,75 mm, 249 g. Sono 6 mm in più di larghezza e 38 g in più in tasca.'));
   if (!cosa || cosa === 'finitura') { radice.style.setProperty('--render', `url(${globalThis.__risorse?.[`render/${finitura}.webp`] || new URL(`${import.meta.env.BASE_URL}render/${finitura}.webp`, location.href)})`); }
+  if (cosa !== 'scala' && !radice.dataset.pronto && finitura !== 'borgogna') { const v = (n) => globalThis.__risorse?.[`apertura/${n}.webp`] || `${import.meta.env.BASE_URL}apertura/${n}.webp`; $$('.apertura source').forEach((s, i) => { s.srcset = v(finitura + ['-tel', '-largo'][i]); }); $('.apertura img').src = v(finitura); }
   if (cosa) try { localStorage.setItem(CHIAVE, JSON.stringify(scelta())); } catch { /* ignora */ }
   scena?.aggiorna();
 }
@@ -109,10 +110,22 @@ const diaframma = (f, scorre) => {
 
 // --- il 3D arriva dopo il testo; se manca, restano le immagini ---
 const senza3d = () => radice.classList.add('senza3d');
+let ripartenze = 0;
 const parti = async () => {
   try {
     const { avviaScena } = await import('./scena.js');
-    scena = await avviaScena($('#tela'), stato, { pronto: () => { radice.dataset.pronto = ''; }, diaframma });
-  } catch (e) { console.warn('3D non disponibile:', e.message); senza3d(); }
+    scena = await avviaScena($('#tela'), stato, { pronto: () => { radice.dataset.pronto = ''; }, diaframma, guasto, leggero: ripartenze > 0 });
+  } catch (e) { console.warn('3D non disponibile:', e.message); arrenditi(); }
 };
-requestAnimationFrame(() => setTimeout(parti, 0));
+// il 3D si è interrotto a metà: tela nuova e scena più leggera, due tentativi; poi le immagini
+function guasto(motivo) {
+  console.warn('3D interrotto, riparto:', motivo); scena = null; if (++ripartenze > 2) return arrenditi();
+  const vecchia = $('#tela'), nuova = vecchia.cloneNode(false); vecchia.replaceWith(nuova); setTimeout(parti, 400);
+}
+// la pagina senza film è più corta: chi stava leggendo resta sulla stessa frase
+function arrenditi() {
+  const vista = (e) => getComputedStyle(e).visibility !== 'hidden', lontano = (e) => Math.abs(e.getBoundingClientRect().top - innerHeight * 0.4);
+  const c = scrollY > 0 && [...$$('.battuta'), ...$$('main > section:not(.film)')].filter(vista).sort((a, b) => lontano(a) - lontano(b))[0];
+  senza3d(); if (c) c.scrollIntoView({ block: 'center' });
+}
+parti();

@@ -12,6 +12,11 @@
 - Telefono: la barra del browser che va e viene non sposta più le scene
 - Telefono tagliato a fine configuratore: difetto di Chrome con un fondo opaco sopra la tela. Per questo i fondi di `.scheda` e `footer` sono quasi pieni: non renderli pieni
 
+## Apertura e interruzioni
+- Il primo fotogramma è un'immagine (`public/apertura/`, tre formati per colore): se cambia la posa iniziale in `scena.js` va rifatta
+- Nel film il fondo della tela è nero pieno: prima le luci avevano colore senza opacità, e alcuni schermi possono non mostrarle
+- Se la scheda grafica interrompe il 3D, la scena riparte più leggera (due volte), poi restano le immagini. Provato togliendo il contesto di proposito
+
 ## Manca
 - Prova su iPhone e Android veri e su Safari: fluidità non misurata. La scena più pesante è quella dei quattro colori (160 chiamate di disegno, 285.000 triangoli)
 - Prova con lettore di schermo

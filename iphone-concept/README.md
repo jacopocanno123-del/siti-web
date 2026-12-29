@@ -7,7 +7,7 @@ Il modello 3D e gli sfondi del telefono derivano dal file per la realtà aumenta
 ## Comandi
 - `npm install`, poi `npm run dev`: sviluppo
 - `npm run build`: sito pronto in `dist/`
-- `npm run pubblica`: aggiorna `docs/iphone-concept/`, la cartella servita da GitHub Pages
+- `npm run pubblica`: aggiorna `docs/iphone-concept/`, la cartella servita da GitHub Pages. I file delle versioni precedenti restano, così chi ha la pagina vecchia in memoria non la trova rotta
 - `npm run unico`: `anteprima.html`, un solo file che si apre con un doppio clic
 
 ## Dove sta cosa

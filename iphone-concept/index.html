@@ -6,6 +6,7 @@
 <title>iPhone 18 Pro, concept di pagina d'acquisto in 3D</title>
 <meta name="claude:search" content="Concept non ufficiale di pagina d'acquisto per iPhone 18 Pro con telefono 3D interattivo. Scorrendo si entra nell'obiettivo, si vola in una città notturna, si apre il telefono strato per strato e si sceglie il colore; poi lo si vede a grandezza naturale e si sceglie modello, memoria e protezione con il totale sempre visibile. Pagina nera nel racconto e chiara nel configuratore. L'acquisto è una demo.">
 <meta name="description" content="Concept non ufficiale: una sola pagina per girare, misurare, configurare e comprare un telefono in 3D.">
+<link rel="preload" as="fetch" crossorigin href="./modello/pro.glb"><link rel="preload" as="fetch" crossorigin href="./modello/materiali.json">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1d1f'/%3E%3Cpath d='M16 7l7.8 4.5v9L16 25l-7.800-4.500v-9z' fill='%23f5f5f7'/%3E%3C/svg%3E">
@@ -28,6 +29,7 @@
   <section class="film" id="inizio" aria-label="Il telefono, da fuori a dentro">
     <span class="ancora" id="fotocamera" data-istante="1.7"></span><span class="ancora" id="chip" data-istante="7.8"></span><span class="ancora" id="colori" data-istante="11.8"></span>
     <div class="palco" data-posa="film" data-gira>
+      <picture class="apertura" aria-hidden="true"><source media="(max-aspect-ratio:4/5)" srcset="./apertura/borgogna-tel.webp"><source media="(min-aspect-ratio:7/4)" srcset="./apertura/borgogna-largo.webp"><img src="./apertura/borgogna.webp" alt="" fetchpriority="high"></picture>
       <div class="battuta testa" data-da="0" data-a="0.8">
         <h1>iPhone 18 Pro</h1>
         <p class="promessa">Entraci dentro.</p>
@@ -66,7 +68,7 @@
       <p class="segno alto" data-strato="corpo" data-lato="s"><span>Alluminio, un pezzo solo</span></p>
       <p class="segno alto" data-strato="vapore" data-lato="d"><span>Camera di vapore</span></p>
       <p class="segno" data-strato="fronte" data-lato="s"><span>Ceramic Shield 2</span></p>
-      <div class="battuta basso scelta" data-da="11.1" data-a="12.5">
+      <div class="battuta basso scelta" data-da="11.1" data-a="12.6">
         <h2>Quattro colori. Uno è il tuo.</h2>
         <fieldset class="colori" data-gruppo="finitura"><legend><output data-nome-colore>Borgogna</output></legend><div class="pastiglie"></div></fieldset>
       </div>
