@@ -110,11 +110,12 @@ const diaframma = (f, scorre) => {
 
 // --- il 3D arriva dopo il testo; se manca, restano le immagini ---
 const senza3d = () => radice.classList.add('senza3d');
-let ripartenze = 0;
+let ripartenze = 0, diagnosi = null;
+if (new URLSearchParams(location.search).has('diagnosi')) import('./diagnosi.js').then((m) => { diagnosi = m.creaDiagnosi(() => ripartenze); }).finally(() => parti()); else queueMicrotask(() => parti());
 const parti = async () => {
   try {
     const { avviaScena } = await import('./scena.js');
-    scena = await avviaScena($('#tela'), stato, { pronto: () => { radice.dataset.pronto = ''; }, diaframma, guasto, leggero: ripartenze > 0 });
+    scena = await avviaScena($('#tela'), stato, { pronto: () => { radice.dataset.pronto = ''; }, diaframma, guasto, leggero: ripartenze > 0, diagnosi });
   } catch (e) { console.warn('3D non disponibile:', e.message); arrenditi(); }
 };
 // il 3D si è interrotto a metà: tela nuova e scena più leggera, due tentativi; poi le immagini
@@ -128,4 +129,3 @@ function arrenditi() {
   const c = scrollY > 0 && [...$$('.battuta'), ...$$('main > section:not(.film)')].filter(vista).sort((a, b) => lontano(a) - lontano(b))[0];
   senza3d(); if (c) c.scrollIntoView({ block: 'center' });
 }
-parti();

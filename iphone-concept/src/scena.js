@@ -14,7 +14,7 @@ const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), tra = (x, a, b) =>
 // valore a un certo istante: tra una chiave e l'altra il movimento parte e si ferma morbido
 const chiavi = (T, k) => { if (T <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (T < k[i][0]) { const t = tra(T, k[i - 1][0], k[i][0]), a = k[i - 1][1], b = k[i][1]; return Array.isArray(a) ? a.map((x, j) => mix(x, b[j], t)) : mix(a, b, t); } return k.at(-1)[1]; };
 
-export async function avviaScena(tela, stato, { pronto, diaframma, guasto, leggero }) {
+export async function avviaScena(tela, stato, { pronto, diaframma, guasto, leggero, diagnosi }) {
   const spento = new AbortController(), ascolta = { passive: true, signal: spento.signal }; let vivo = true, errori = 0;
   // se la scheda grafica interrompe il disegno, chi ci ha avviato riparte da capo con una scena più leggera
   const cedi = (motivo) => { if (!vivo) return; vivo = false; spento.abort(); guasto(motivo); };
@@ -41,15 +41,9 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
   const citta = creaCitta(leggero ? 900 : stretto.matches ? 1300 : 2200), uC = citta.userData; notte.add(citta);
   const interno = creaInterno(ambiente), dentro = new THREE.Group(); dentro.add(interno.vapore, interno.scheda, interno.batteria, interno.vassoio); dentro.visible = false; scena.add(dentro);
   // dietro le lamelle: scrive solo la profondità, così nel foro resta la città
-  // le luci si disegnano a parte: più sono sfocate, meno pixel servono, e il risultato è identico
-  const quadro = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }), uQ = { t: { value: quadro.texture }, k: { value: new THREE.Vector2(1, 1) }, foro: { value: new THREE.Vector4(0, 0, 1, 99) } }, posaLuci = new THREE.Scene();
-  posaLuci.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: uQ, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-    vertexShader: 'varying vec2 v,p; uniform vec2 k; uniform vec4 foro; void main(){ p=(position.xy-foro.xy)*vec2(foro.z,1.); v=(position.xy*.5+.5)*k; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 v,p; uniform sampler2D t; uniform vec4 foro; void main(){ if(length(p)>foro.w) discard; gl_FragColor=vec4(texture2D(t,v).rgb,0.); }' }))); posaLuci.children[0].frustumCulled = false;
-  function disegnaCitta() {
-    const s = mix(1, 0.4, lim(uC.uA.value * 2)), w = Math.max(1, Math.floor(quadro.width * s)), h = Math.max(1, Math.floor(quadro.height * s));
-    quadro.viewport.set(0, 0, w, h); quadro.scissor.set(0, 0, w, h); quadro.scissorTest = true; uC.uSchermo.value.set(w, h); uQ.k.value.set(w / quadro.width, h / quadro.height);
-    r.setRenderTarget(quadro); r.clear(true, false, false); r.render(notte, camera); r.setRenderTarget(null);
-  }
+  // le luci si disegnano direttamente sulla tela, senza superfici intermedie: su alcuni Mac il passaggio intermedio lasciava tutto nero
+  let morbida = 1; // da sfocata la città non ha dettagli: la tela intera scende di risoluzione, un solo cambio all'andata e uno al ritorno
+  function disegnaCitta(taglio) { uC.uSchermo.value.set(r.domElement.width, r.domElement.height); r.setScissor(...taglio); r.render(notte, camera); }
   const tappo = new THREE.Mesh(new THREE.CircleGeometry(4.1, 48), new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); tappo.renderOrder = -100; tappo.visible = false; scena.add(tappo);
 
   const palchi = [...document.querySelectorAll('.palco')].map((el) => ({ el, sez: el.parentElement, posa: el.dataset.posa, gira: [0, 0], vel: 0, vivo: null }));
@@ -85,7 +79,10 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
       uC.uA.value = Math.pow(lim((1 / f - 0.25) / (1 / 1.48 - 0.25)), 1.15); uC.uChiuso.value = lim((f - 1.5) * 4);
       uC.uVolo.value = (T - 2) * 0.085 + tempo * 0.0035; uC.uTempo.value = tempo; uC.uOrizzonte.value = 1 - R.h / H; uC.uOcchio.value.set(punta.vx * 1.5, -punta.vy * 0.7);
       uC.uRaccolta.value = tra(T, 6.1, 7.25); uC.uChip.value = 8.5 / (v.mm / 2); uC.uCentro.value.set(((v.x - W / 2) / W) * 2, -((v.y - H / 2) / H) * 2); uC.uV.value = tra(T, 2.05, 2.9) * (1 - tra(T, 7.2, 7.75));
-      uQ.foro.value.set(uC.uCentro.value.x, uC.uCentro.value.y, W / H, T < 3.41 ? 12 / v.mm * R.h / H : 99); disegnaCitta(); if (T < 3.41) { r.setScissor(...taglio); r.render(posaLuci, camera); r.clearDepth(); }
+      if (T < 3.41) { // dentro l'obiettivo: solo il riquadro del foro
+        const rag = 11 / v.mm * R.h / H; uC.uRaggio.value = Math.min(rag, 3.9); const px = rag * 1.1 * H / 2, x0 = Math.max(taglio[0], v.x - px), x1 = Math.min(taglio[0] + taglio[2], v.x + px), y0 = Math.max(taglio[1], H - v.y - px), y1 = Math.min(taglio[1] + taglio[3], H - v.y + px);
+        if (x1 > x0 && y1 > y0) disegnaCitta([x0, y0, x1 - x0, y1 - y0]);
+      } else uC.uRaggio.value = 9;
     } else f = apertura(T);
     diaframma(T > 2 && T < 6.5 ? f : null, !stato.fMano);
     // --- lettere ---
@@ -122,7 +119,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
       const z = -150, mmz = v.mm * (camera.position.z - z) / camera.position.z, largo = mmz * (W / H), dim = alto ? largo * 1.02 : Math.min(largo * 0.78, mmz * (H < 560 ? 1.1 : W / H >= 1.75 ? 1.22 : Math.min(1.45, 6 * (0.442 - 175 / H)))), u = lettere.userData;
       lettere.scale.set(dim / 2, dim / 2 * (alto ? 1.45 : 1), 1); lettere.position.set(0, mmz * (alto ? 0.075 : 0.115) + T * mmz * 0.1, z); u.uV.value = vL; u.uL.value.set(mix(-1.5, 0.28, tra(L, 0.05, 1)) + punta.vx * 0.55 + passa * 0.75 + Math.sin(tempo * 0.35) * 0.16, 0.2 - punta.vy * 0.4);
     }
-    r.setScissor(...taglio); r.render(scena, camera); if (c && T >= 3.41) r.render(posaLuci, camera); // dopo l'obiettivo le luci stanno sopra a tutto: si posano sul chip
+    r.setScissor(...taglio); r.render(scena, camera); if (c && T >= 3.41) disegnaCitta(taglio); // dopo l'obiettivo le luci stanno sopra a tutto: si posano sul chip
   }
 
   // etichette in HTML agganciate agli strati
@@ -204,6 +201,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
     if (!sporco) return; sporco = false; tempo += ridotto.matches ? 0 : dt; if (T > 0.5) saluto = 1; else if (saluto < 1) saluto = Math.min(1, saluto + dt / 2.2);
     punta.vx += (punta.x - punta.vx) * (1 - Math.exp(-4 * dt)); punta.vy += (punta.y - punta.vy) * (1 - Math.exp(-4 * dt));
     controllaRitmo(vero);
+    const m = T > 3.42 && T < 5.35 && f < 2.3 ? 0.6 : 1; if (m !== morbida) { morbida = m; misura(true); ritmo.tot = ritmo.n = 0; ritmo.salta = 4; }
     if (spin < 1) { spin = Math.min(1, spin + dt / 1.05); if (spin > 0.34) mostrato = stato.finitura; sporco = true; } else mostrato = stato.finitura;
     spinta *= Math.exp(-6 * dt); if (spinta > 0.002) sporco = true; else spinta = 0;
     for (const p of palchi) if (Math.abs(p.vel) > 0.01) { p.gira[0] += p.vel * dt; p.vel *= Math.exp(-3.2 * dt); sporco = true; }
@@ -221,13 +219,13 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
       const A = palchi[i], RA = { ...A.R }; if (A === FILM) RA.y = 0; let v = posa(A, RA), a = acc(A, RA); if (t) { const B = palchi[i + 1], RB = { ...B.R }; if (i === 0) RB.y = 0; v = mescola(v, posa(B, RB), t); a = B === bat ? tra(t, 0.45, 1) : 1; }
       if (v.y + v.h > 0) { v = ammorbidisci(grande, v, dt); disegna(v, [v.clip, 0, W - v.clip, H], i === 0 && t < 0.5 ? 'pro' : stato.taglia, a); }
     }
-    if (++conta === 1) pronto();
+    if (++conta === 1) pronto(); if (diagnosi) diagnosi({ r, T, f, W, H, scala, morbida, leggero, vero });
   }
 
   function misura(forza) {
     const w = document.documentElement.clientWidth, h = tela.clientHeight || innerHeight; cimaColori = document.querySelector('.battuta.scelta').offsetTop; sporco = true;
     if (forza !== true && w === W && h === H) return; W = w; H = h; // la barra del browser che va e viene non cambia la tela
-    const base = Math.min(devicePixelRatio || 1, 1.5, Math.max(1, Math.sqrt(3.2e6 / (W * H)))); r.setPixelRatio(Math.max(0.75, base * scala)); r.setSize(W, H, false); r.setViewport(0, 0, W, H); quadro.setSize(r.domElement.width, r.domElement.height);
+    const base = Math.min(devicePixelRatio || 1, 1.5, Math.max(1, Math.sqrt(3.2e6 / (W * H)))); r.setPixelRatio(Math.max(0.75, base * scala) * morbida); r.setSize(W, H, false); r.setViewport(0, 0, W, H);
   }
   addEventListener('resize', misura, ascolta); addEventListener('scroll', () => { sporco = true; }, ascolta); document.addEventListener('visibilitychange', () => { sporco = true; }, ascolta);
   if (matchMedia('(hover:hover)').matches && !ridotto.matches) addEventListener('pointermove', (e) => { punta.x = (e.clientX / W) * 2 - 1; punta.y = (e.clientY / H) * 2 - 1; gesto = performance.now(); }, ascolta);
@@ -249,7 +247,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
   // prova generale: ogni scena si disegna una volta in un pixel, così la prima vera comparsa non inceppa lo scorrimento
   const prova = (cosa) => new Promise((ok) => requestAnimationFrame(() => {
     if (!vivo) return ok();
-    nascondi(); if (cosa) { cosa.visible = true; cosa.position.set(0, 0, 0); inquadra({ mm: 200, h: H, x: W / 2, y: H / 2 }); r.setScissor(0, 0, 1, 1); r.render(scena, camera); cosa.visible = false; } else { disegnaCitta(); r.setScissor(0, 0, 1, 1); r.render(posaLuci, camera); }
+    nascondi(); if (cosa) { cosa.visible = true; cosa.position.set(0, 0, 0); inquadra({ mm: 200, h: H, x: W / 2, y: H / 2 }); r.setScissor(0, 0, 1, 1); r.render(scena, camera); cosa.visible = false; } else { citta.visible = true; disegnaCitta([0, 0, 1, 1]); }
     ritmo.salta = Math.max(ritmo.salta, 4); sporco = true; ok();
   }));
   // il resto arriva dopo: gli altri colori servono solo a metà film

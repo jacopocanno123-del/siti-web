@@ -14,6 +14,8 @@
 
 ## Apertura e interruzioni
 - Il primo fotogramma è un'immagine (`public/apertura/`, tre formati per colore): se cambia la posa iniziale in `scena.js` va rifatta
+- Nero da ƒ/1.48 in poi sul Mac dell'utente (Chrome): mai riprodotto qui. È comparso con la versione che disegnava la città su una superficie intermedia, ora tolta: la città va direttamente sulla tela. In attesa di conferma
+- `?diagnosi` in fondo all'indirizzo mostra un riquadro con lo stato del 3D su quel computer; non invia nulla
 - Nel film il fondo della tela è nero pieno: prima le luci avevano colore senza opacità, e alcuni schermi possono non mostrarle
 - Se la scheda grafica interrompe il 3D, la scena riparte più leggera (due volte), poi restano le immagini. Provato togliendo il contesto di proposito
 
