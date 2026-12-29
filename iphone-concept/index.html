@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="it" data-finitura="borgogna" data-tema="scuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>iPhone 18 Pro, concept di pagina d'acquisto in 3D</title>
+<meta name="description" content="Concept non ufficiale: una sola pagina per girare, misurare, configurare e comprare un telefono in 3D.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231d1d1f'/%3E%3Cpath d='M16 7l7.8 4.5v9L16 25l-7.800-4.500v-9z' fill='%23f5f5f7'/%3E%3C/svg%3E">
+</head>
+<body>
+<a class="salta" href="#componi">Vai all'acquisto</a>
+
+<header class="testata">
+  <a class="nome" href="#inizio">iPhone 18 Pro</a>
+  <p class="avviso">Concept non ufficiale</p>
+  <nav aria-label="Sezioni">
+    <a href="#fotocamera">Fotocamera</a><a href="#batteria">Batteria</a><a href="#misura">Misura</a>
+  </nav>
+  <a class="azione compra" href="#componi"><span class="compra-testo">Acquista</span> <span class="compra-prezzo" data-prezzo></span></a>
+</header>
+
+<canvas id="tela" aria-hidden="true"></canvas>
+
+<main>
+  <section class="apertura" id="inizio">
+    <h1>iPhone 18 Pro</h1>
+    <p class="promessa">Giralo. Misuralo. È già tuo.</p>
+    <div class="palco" data-posa="apertura" data-gira></div>
+    <div class="piede">
+      <fieldset class="colori" data-gruppo="finitura"><legend><output data-nome-colore>Borgogna</output></legend><div class="pastiglie"></div></fieldset>
+      <p class="invito"><a class="azione grande" href="#componi">Acquista</a> <span>Da € 1.489 o € 62,04 al mese per 24 mesi</span></p>
+    </div>
+  </section>
+
+  <section class="capitolo" id="fotocamera">
+    <div class="palco pieno" data-posa="fotocamera"></div>
+    <div class="testo">
+      <h2>Apri il diaframma. Guarda cosa cambia.</h2>
+      <p>La fotocamera principale da 48MP ha sei lamelle che si muovono davvero. Tocca un valore: si chiudono sul telefono e nella foto qui sotto.</p>
+      <fieldset class="segmenti" data-gruppo="f"><legend class="nascosto">Apertura del diaframma</legend></fieldset>
+      <figure class="foto">
+        <canvas id="foto" width="1200" height="720" role="img" aria-label="Simulazione: una targa stradale a fuoco davanti alle luci sfocate di una città"></canvas>
+        <figcaption><strong data-f-titolo></strong> <span data-f-testo></span></figcaption>
+      </figure>
+      <dl class="luce"><div><dt>Luce che entra rispetto a ƒ/1.48</dt><dd><span class="barra"><i data-f-barra></i></span><b data-f-luce></b></dd></div></dl>
+      <p class="nota">Foto simulata da noi: sfocatura e luce seguono il rapporto tra i valori ƒ, a parità di tempo di scatto.</p>
+    </div>
+  </section>
+
+  <section class="capitolo" id="batteria">
+    <div class="palco" data-posa="batteria"></div>
+    <div class="testo">
+      <h2><span data-ore>34</span> ore di video con una carica.</h2>
+      <p>Con un alimentatore compatibile arriva al 50% in circa 15 minuti: il tempo di un caffè e due chiacchiere.</p>
+      <table class="autonomia">
+        <caption class="nascosto">Autonomia massima dichiarata, in ore</caption>
+        <thead><tr><td></td><th scope="col">18 Pro</th><th scope="col">18 Pro Max</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Video</th><td><i style="--v:34"></i>34 ore</td><td><i style="--v:43"></i>43 ore</td></tr>
+          <tr><th scope="row">Video in streaming</th><td><i style="--v:31"></i>31 ore</td><td><i style="--v:38"></i>38 ore</td></tr>
+          <tr><th scope="row">Uso tipico</th><td><i style="--v:23"></i>23 ore</td><td><i style="--v:29"></i>29 ore</td></tr>
+        </tbody>
+      </table>
+      <p class="nota">Valori massimi dichiarati da Apple. Nella scatola c'è il cavo USB‑C, l'alimentatore no.</p>
+    </div>
+  </section>
+
+  <section class="capitolo" id="misura">
+    <div class="palco reale" data-posa="misura"></div>
+    <div class="testo">
+      <h2>Grande così. Sul serio.</h2>
+      <p>Qui il telefono è a grandezza naturale. Appoggia una carta di pagamento allo schermo, dal lato corto, e muovi il cursore finché combacia con la barra.</p>
+      <div class="taratura">
+        <span class="carta" aria-hidden="true"><b>lato corto di una carta, 54 mm</b></span>
+        <label for="scala">Regola la misura</label>
+        <input id="scala" type="range" min="2.6" max="8" step="0.02">
+      </div>
+      <fieldset class="segmenti" data-gruppo="taglia"><legend class="nascosto">Modello</legend></fieldset>
+      <p class="ingombro" data-ingombro aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="componi" id="componi">
+    <div class="palco" data-posa="componi" data-gira>
+      <div class="viste" role="group" aria-label="Gira il telefono">
+        <button type="button" data-vista="fronte">Fronte</button><button type="button" data-vista="dorso">Dorso</button><button type="button" data-vista="lato">Lato</button>
+      </div>
+    </div>
+    <form class="pannello" novalidate>
+      <h2>Componi il tuo</h2>
+      <fieldset class="paga" data-gruppo="paga"><legend>Come vuoi vedere i prezzi?</legend></fieldset>
+      <fieldset class="scelte" data-gruppo="taglia"><legend>Modello</legend></fieldset>
+      <fieldset class="colori" data-gruppo="finitura"><legend>Colore: <output data-nome-colore>Borgogna</output></legend><div class="pastiglie"></div></fieldset>
+      <fieldset class="scelte due" data-gruppo="memoria"><legend>Memoria</legend></fieldset>
+      <details class="aiuto">
+        <summary>Quanta me ne serve?</summary>
+        <label for="usati">Spazio occupato oggi sul tuo telefono: <output data-usati>120 GB</output></label>
+        <input id="usati" type="range" min="10" max="1000" step="10" value="120">
+        <p><span data-consiglio></span> <button type="button" class="testuale" data-applica>Sceglila</button></p>
+        <p class="nota">Lo trovi in Impostazioni, Generali, Spazio. Consigliamo la prima memoria che ti lascia almeno un terzo libero.</p>
+      </details>
+      <fieldset class="scelte" data-gruppo="cura"><legend>Protezione, solo se la vuoi</legend></fieldset>
+
+      <div class="conto">
+        <p class="riga"><span data-riepilogo></span></p>
+        <p class="totale"><span data-etichetta>Totale</span> <strong data-totale aria-live="polite"></strong></p>
+        <p class="nota" data-dettaglio></p>
+        <button class="azione grande" type="submit">Compra</button>
+        <ul class="garanzie">
+          <li><b>Spedizione gratuita</b>, oppure ritiro in negozio</li>
+          <li><b>14 giorni</b> per ripensarci, per legge, sugli acquisti online</li>
+          <li><b>Permuta</b> del vecchio telefono: da € 30 a € 1.050 di credito</li>
+        </ul>
+        <button type="button" class="testuale" data-copia>Copia il link di questa configurazione</button>
+        <p class="nota" role="status" data-stato></p>
+      </div>
+    </form>
+  </section>
+
+  <section class="scheda" id="scheda">
+    <h2>La scheda, senza asterischi</h2>
+    <table class="specifiche">
+      <thead><tr><td></td><th scope="col">18 Pro</th><th scope="col">18 Pro Max</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Schermo</th><td>OLED 6,3", 2622×1206</td><td>OLED 6,9", 2868×1320</td></tr>
+        <tr><th scope="row">Dimensioni</th><td>150,0 × 71,9 × 8,75 mm</td><td>163,4 × 78,0 × 8,75 mm</td></tr>
+        <tr><th scope="row">Peso</th><td>211 g</td><td>249 g</td></tr>
+        <tr class="uguali"><th scope="row">Luminosità di picco</th><td colspan="2">3000 nit all'aperto, fino a 120Hz</td></tr>
+        <tr class="uguali"><th scope="row">Fotocamere</th><td colspan="2">Principale 48MP da ƒ/1.48 a ƒ/4.0, ultra‑grandangolo 48MP, teleobiettivo 48MP 4x, frontale 18MP</td></tr>
+        <tr class="uguali"><th scope="row">Chip</th><td colspan="2">A20 Pro con camera di vapore</td></tr>
+        <tr class="uguali"><th scope="row">Materiali</th><td colspan="2">Scocca unica in alluminio, fronte Ceramic Shield 2, dorso Ceramic Shield</td></tr>
+        <tr class="uguali"><th scope="row">Acqua e polvere</th><td colspan="2">IP68, fino a 6 metri per 30 minuti</td></tr>
+        <tr class="uguali"><th scope="row">Nella scatola</th><td colspan="2">Telefono e cavo USB‑C intrecciato</td></tr>
+      </tbody>
+    </table>
+    <div class="domande">
+      <h3>Prima di comprare</h3>
+      <details><summary>È bloccato con un operatore?</summary><p>No. Comprato senza contratto funziona con qualsiasi operatore compatibile e puoi cambiarlo quando vuoi.</p></details>
+      <details><summary>Posso cambiare idea?</summary><p>Sì. Per gli acquisti online il recesso è di 14 giorni dalla consegna. Il telefono va reso in buono stato, con la confezione e tutti gli accessori.</p></details>
+      <details><summary>Le rate costano di più?</summary><p>No, il finanziamento indicato è di 24 mesi a TAN fisso 0%: la somma delle rate è il prezzo pieno. È soggetto ad approvazione.</p></details>
+      <details><summary>Mi serve un alimentatore nuovo?</summary><p>Va bene uno USB‑C che hai già. Per arrivare al 50% in circa 15 minuti deve essere compatibile con la ricarica rapida.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p><strong>Concept di restyling non ufficiale.</strong> Non è un sito di Apple e non è affiliato, sponsorizzato o approvato da Apple Inc. Qui non si vende nulla e nessun dato viene raccolto. iPhone, Ceramic Shield, AppleCare e A20 Pro sono marchi di Apple Inc.</p>
+  <p>Prezzi e caratteristiche letti su apple.com/it il 29 dicembre 2026: possono cambiare. Il modello 3D e gli sfondi del telefono derivano dal modello per la realtà aumentata pubblicato da Apple e restano di Apple Inc. Sito, regia 3D e foto simulata sono nostri.</p>
+</footer>
+
+<dialog id="demo" aria-labelledby="demo-titolo">
+  <h2 id="demo-titolo">Fin qui, tutto giusto.</h2>
+  <p>Questo è un concept: l'ordine non parte e non ti chiediamo nessun dato. In un negozio vero, da qui passeresti direttamente al pagamento.</p>
+  <p class="scontrino"><span data-riepilogo></span><strong data-totale></strong></p>
+  <form method="dialog"><button class="azione grande">Torna al telefono</button></form>
+</dialog>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
