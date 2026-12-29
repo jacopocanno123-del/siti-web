@@ -4,7 +4,7 @@ from mathutils import Matrix, Vector
 S='/tmp/claude-0/s/784014492903/scratchpad/'; PUB='/home/user/siti-web/iphone-concept/public/modello/'
 fmt,larg,camp,usc=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4]; ks=[int(x) for x in sys.argv[5:]]
 FIN=os.environ.get('FINITURA','borgogna')
-pose=json.load(open(f'{S}bl/pose_{fmt}.json')); w,h=pose['w'],pose['h']; Htot={'largo':960,'alto':880}[fmt]
+pose=json.load(open(f'{S}bl/pose_{fmt}.json')); w,h=pose['w'],pose['h']; Htot={'largo':960,'alto':880}[fmt]; wt=float(os.environ.get('LARTOT',w)) # wt: ripresa più larga dell'inquadratura, verso destra
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 bpy.ops.import_scene.gltf(filepath=S+'bl/pro.glb')
 C=Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1))); Ci=C.inverted()
@@ -72,7 +72,7 @@ exec(open(S+'bl/luci.py').read())
 wd=bpy.data.worlds.new('w'); sc.world=wd; wd.use_nodes=True; wd.node_tree.nodes['Background'].inputs[0].default_value=(.02,.021,.025,1); wd.node_tree.nodes['Background'].inputs[1].default_value=AMBIENTE; 
 sc.render.engine='CYCLES'; cy=sc.cycles; cy.device='CPU'; cy.samples=camp; cy.use_adaptive_sampling=True; cy.adaptive_threshold=.02; cy.use_denoising=True; cy.denoiser='OPENIMAGEDENOISE'; cy.max_bounces=8; cy.transparent_max_bounces=16; cy.caustics_reflective=False; cy.caustics_refractive=False; cy.sample_clamp_indirect=4; cy.seed=7
 sc.render.threads_mode='FIXED'; sc.render.threads=int(os.environ.get('FILI','4')); sc.render.use_persistent_data=True
-sc.render.resolution_x=larg; sc.render.resolution_y=round(larg*Htot/w); sc.render.film_transparent=True; sc.view_settings.view_transform="Khronos PBR Neutral"; sc.view_settings.look="None"; sc.view_settings.exposure=ESPOSIZIONE
+sc.render.resolution_x=larg; sc.render.resolution_y=round(larg*Htot/wt); sc.render.film_transparent=True; sc.view_settings.view_transform="Khronos PBR Neutral"; sc.view_settings.look="None"; sc.view_settings.exposure=ESPOSIZIONE
 sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'
 import time
 if os.environ.get('RITAGLIO'): # x0,x1,y0,y1 (0..1, y dal basso)
@@ -82,7 +82,7 @@ for k in ks:
     d=pose['f'][k]; Pj=d['P']
     for n,o in pezzi.items():
         if n in d['m']: o.matrix_world=C@M(d['m'][n]['m'])@Ci; o.hide_render=not d['m'][n]['vis']
-    cam.matrix_world=C@M(d['C']); fpx=h/2*Pj[5]; cd.lens=fpx/w*36; cx=w/2*(1-Pj[8]); cyy=h/2*(1+Pj[9]); cd.shift_x=(w/2-cx)/w; cd.shift_y=(cyy-Htot/2)/w
+    cam.matrix_world=C@M(d['C']); fpx=h/2*Pj[5]; cd.lens=fpx/wt*36; cx=w/2*(1-Pj[8]); cyy=h/2*(1+Pj[9]); cd.shift_x=(wt/2-cx)/wt; cd.shift_y=(cyy-Htot/2)/wt
     # la tela delle lettere web è 1024x512: corpo 470 px, linea di base a 412, larghezza normalizzata
     L=M(d['L']); v=d['vL']; pro.hide_render=v<.004; mx.inputs[0].default_value=v**2.4
     e=L.to_scale(); b=L.to_translation(); ux=e.x*2/1024; uy=e.y/512; k_=min(1.3,960/(1.66846*470))

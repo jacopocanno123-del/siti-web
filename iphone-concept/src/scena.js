@@ -128,7 +128,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
       const q = quat([0.05 + punta.vy * 0.05, PI + (alto ? 0.34 : 0.4 - s * 0.05) + punta.vx * 0.12 + (1 - entra) * 0.9 - peso[n] * 0.06, 0]);
       if (mio) { const p = new THREE.Vector3().copy(v.foco).negate().applyQuaternion(v.q), k = inFila * (1 - via); pos.lerpVectors(p, pos, k); q.slerpQuaternions(v.q, q, k); }
       g.position.copy(pos); g.quaternion.copy(q); u.fronte.position.z = 0; u.dorso.position.z = 0;
-      let k = mio ? 1 : entra * (1 - esce) * 0.92; if (T < 1.5) k *= tra(L, 0.02, 0.9) * 0.98; luce(g, k * buio * sfuma, T < 3.41 ? giro - tra(T, 0, 1.35) * 1.3 : T > 10.4 ? mix(-0.5, 0, tra(T, 10.8, DURATA)) + punta.vx * 0.15 : 0); u.mat.KSynYqGGNGMUJti.userData.acceso.value = mio ? tra(T, 8.9, 9.6) : 0;
+      let k = mio ? 1 : entra * (1 - esce) * 0.92; if (T < 1.5) k *= tra(L, 0.02, 0.9) * 0.98; luce(g, k * buio * sfuma, T < 3.41 ? giro - tra(T, 0, 1.35) * 1.3 : T > 10.4 ? mix(-0.5, 0, tra(T, 10.8, DURATA)) + punta.vx * 0.15 : 0); u.mat.KSynYqGGNGMUJti.userData.acceso.value = !mio ? 0 : T < 2 ? tra((1 - Math.cos(FILM.gira[0])) / 2, 0.12, 0.6) * (1 - tra(T, 0.6, 1)) : tra(T, 8.9, 9.6); // girandolo verso di sé lo schermo si accende, come su un iPhone vero
       if (mio) u.diaframma(Math.min(f, 4));
     }
     tappo.visible = T > 2 && T < 3.41; if (tappo.visible) { const p = principale; tappo.position.set(p.userData.asse[0], p.userData.asse[1], LAMA + 0.75).applyQuaternion(p.quaternion).add(p.position); tappo.quaternion.copy(p.quaternion); }

@@ -2,7 +2,7 @@
 // Render a luce fisica del modello originale, con la stessa macchina da presa del 3D: ogni fotogramma si allinea alla macchina da presa del 3D e gli cede il posto.
 import RIQUADRI from './filmato-dati.js';
 export const FINE = 1.45, CEDE = [1.22, 1.42]; // ultimo istante ripreso; tratto in cui il 3D subentra
-const FORMATI = { largo: { w: 1680, h: 720, tot: 960 }, alto: { w: 405, h: 720, tot: 880 } }; // tot: la ripresa continua sotto l'inquadratura, per gli schermi più alti
+const FORMATI = { largo: { w: 1680, h: 720, lar: 1680, tot: 960 }, alto: { w: 405, h: 720, lar: 470, tot: 880 } }; // lar e tot: la ripresa continua a destra e sotto l'inquadratura, per gli altri schermi
 
 export function creaFilmato(palco, { alto, quanti, via, segnale }) {
   const f = FORMATI[alto ? 'alto' : 'largo'], tela = document.createElement('canvas'), c = tela.getContext('2d'), img = [], quadri = RIQUADRI[alto ? 'alto' : 'largo'];
@@ -31,7 +31,7 @@ export function creaFilmato(palco, { alto, quanti, via, segnale }) {
       if (tela.width !== w || tela.height !== h) { tela.width = w; tela.height = h; }
       c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.imageSmoothingQuality = 'high';
       // dove la ripresa finisce prima dello schermo il bordo sfuma nel nero, mai un taglio netto
-      const x0 = (v.x - R.x - rif.x * s) * d, y0 = (v.y - R.y - rif.y * s) * d, x1 = x0 + f.w * s * d, y1 = y0 + f.tot * s * d, q = 0.16 * h, [qx, qy, ql, qa] = quadri[i];
+      const x0 = (v.x - R.x - rif.x * s) * d, y0 = (v.y - R.y - rif.y * s) * d, x1 = x0 + f.lar * s * d, y1 = y0 + f.tot * s * d, q = 0.16 * h, [qx, qy, ql, qa] = quadri[i];
       c.drawImage(img[i], x0 + qx * (x1 - x0), y0 + qy * (y1 - y0), ql * (x1 - x0), qa * (y1 - y0));
       const velo = (a, b, c0, d0, rx, ry, rw, rh) => { const g = c.createLinearGradient(a, b, c0, d0); g.addColorStop(0, '#0000'); g.addColorStop(0.9, '#000'); g.addColorStop(1, '#000'); c.fillStyle = g; c.fillRect(rx, ry, rw, rh); };
       if (y1 < h - 1) velo(0, y1 - q, 0, y1, 0, y1 - q, w, q + 2); if (x1 < w - 1) velo(x1 - q, 0, x1, 0, x1 - q, 0, q + 2, h);

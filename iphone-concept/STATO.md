@@ -31,3 +31,10 @@
 ## Resa fotografica (29/12/2026)
 - Prove con Higgsfield (Nano Banana Pro) partendo dai fotogrammi del sito: luce ottima, ma il prodotto cambia (flash e sensore in più, lamelle moltiplicate). Usate solo come guida per la luce, nessuna immagine generata è nel sito.
 - Nel film il modello originale ha una luce principale con ombre (spente sulle schede grafiche deboli) e lo studio ruota di 1,3 radianti fino alla scena degli obiettivi.
+
+## Apertura filmata (29/12/2026)
+- 60 fotogrammi larghi e 60 verticali del modello originale, calcolati con Blender Cycles (luce fisica) dalla stessa macchina da presa del sito. Avanzano con lo scorrimento e cedono al 3D tra T 1,22 e 1,42. Circa 1,6 MB, si scarica un solo formato.
+- Solo borgogna, che è il colore iniziale. Restano in 3D: gli altri colori, le finestre quasi quadrate (rapporto tra 0,62 e 1,2), la versione leggera, il risparmio dati e il telefono trascinato.
+- Se cambiano pose o macchina da presa in `scena.js` prima di T 1,45 vanno rifatti: `lavorazione/render/` (pose, `tutto.sh`, `striscia.sh`, poi `prepara.py`), insieme alle immagini `public/apertura/borgogna*`.
+- Video Higgsfield (Seedance 2.6) provati e scartati: telefono identico, ma nessun guadagno di realismo. Nel sito non c'è nulla di generato.
+- Girando il telefono in apertura lo schermo si accende.

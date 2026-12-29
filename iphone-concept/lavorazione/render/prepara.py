@@ -6,8 +6,10 @@ import numpy as np
 S='/tmp/claude-0/s/784014492903/scratchpad/bl/'; P='/home/user/siti-web/iphone-concept/'
 dati={}
 def uno(a):
-    fmt,k,larg,q=a; x=Image.open(f'{S}{"fl2" if fmt=="largo" else "fa2"}/{k:02d}.png'); v=np.asarray(x.convert('RGBA'),float)/255
-    c=v[...,:3]*v[...,3:]; l=(c@np.array([.2126,.7152,.0722]))[...,None]
+    fmt,k,larg,q=a; x=Image.open(f'{S}{"fl2" if fmt=="largo" else "fa2"}/{k:02d}.png'); v=np.asarray(x.convert('RGBA'),float)/255; c=v[...,:3]*v[...,3:]
+    if fmt=='alto': # striscia di destra (schermi più larghi), unita con una dissolvenza di 44 px
+        z=np.asarray(Image.open(f'{S}fas/{k:02d}.png').convert('RGBA'),float)/255; z=z[...,:3]*z[...,3:]; H=min(len(z),len(c)); i=998-z.shape[1]; o=np.zeros((H,998,3)); o[:,:860]=c[:H]; p=np.clip((np.arange(860)-i-8)/44,0,1)[i:,None]; o[:,i:860]=c[:H,i:]*(1-p)+z[:H,:860-i]*p; o[:,860:]=z[:H,860-i:]; c=o
+    m=None; l=(c@np.array([.2126,.7152,.0722]))[...,None]
     c=l+(c-l)*1.14; c=np.clip(c,0,1); c=c*.82+(c*c*(3-2*c))*.18; c=np.clip(c,0,1)
     m=c.max(2)>.012; ys=np.where(m.any(1))[0]; xs=np.where(m.any(0))[0]
     H,W=m.shape; x0,x1,y0,y1=max(0,xs[0]-3),min(W,xs[-1]+4),max(0,ys[0]-3),min(H,ys[-1]+4)
