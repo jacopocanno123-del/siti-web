@@ -1,12 +1,9 @@
 @font-face{font-family:'Inter Variable';font-weight:100 900;font-display:swap;src:url(@fontsource-variable/inter/files/inter-latin-wght-normal.woff2) format('woff2')}
-@property --campo { syntax: '<color>'; inherits: true; initial-value: #000; }
-@property --testo { syntax: '<color>'; inherits: true; initial-value: #f5f5f7; }
-:root { --campo:#000; --rialzo:#1d1d1f; --testo:#f5f5f7; --tenue:#a1a1a6; --filo:#424245; --azione:#0071e3; --su:#fff; --link:#2997ff; --scelto:#2997ff; --barra:#161617cc;
-  --curva:cubic-bezier(.16,1,.3,1); --lato:clamp(1.25rem,5vw,5.5rem); --testata:3.25rem;
-  transition:--campo .6s ease,--testo .4s ease; scroll-padding-top:var(--testata); }
-:root[data-tema=chiaro]{--campo:#f5f5f7;--rialzo:#fff;--testo:#1d1d1f;--tenue:#6e6e73;--filo:#d2d2d7;--link:#0066cc;--scelto:#0071e3;--barra:#fbfbfdcc}
+:root { --campo:#000; --rialzo:#1d1d1f; --testo:#f5f5f7; --tenue:#a1a1a6; --filo:#424245; --azione:#0071e3; --su:#fff; --link:#2997ff; --scelto:#2997ff; --barra:#161617f2;
+  --curva:cubic-bezier(.16,1,.3,1); --lato:clamp(1.25rem,5vw,5.5rem); --testata:3.25rem; scroll-padding-top:var(--testata); }
+:root[data-tema=chiaro]{--campo:#f5f5f7;--rialzo:#fff;--testo:#1d1d1f;--tenue:#6e6e73;--filo:#d2d2d7;--link:#0066cc;--scelto:#0071e3;--barra:#fbfbfdf2}
 *{box-sizing:border-box;margin:0}
-html{background:var(--campo);color:var(--testo);-webkit-text-size-adjust:100%}
+html{background:var(--campo);transition:background-color .3s;color:var(--testo);-webkit-text-size-adjust:100%}
 body{font:400 1.0625rem/1.47 'SF Pro Text',-apple-system,BlinkMacSystemFont,'Inter Variable',sans-serif;letter-spacing:-.016em;-webkit-font-smoothing:antialiased;overflow-x:clip}
 h1,h2,h3,.nome{font-family:'SF Pro Display',-apple-system,BlinkMacSystemFont,'Inter Variable',sans-serif;font-weight:600;line-height:1.07;text-wrap:balance}
 h2{font-size:clamp(2.25rem,3.9vw,3.5rem);letter-spacing:-.025em}
@@ -27,7 +24,7 @@ button,input{font:inherit;color:inherit}
 @media(hover:hover){.azione:hover{background:#0068d1}}
 .testuale{background:none;border:0;padding:.6rem 0;min-height:44px;color:var(--link);cursor:pointer}
 
-.testata{position:fixed;inset:0 0 auto;z-index:10;height:var(--testata);display:flex;align-items:center;gap:1rem 1.5rem;padding:0 var(--lato);background:var(--barra);backdrop-filter:saturate(180%) blur(20px);transition:background .5s}
+.testata{position:fixed;inset:0 0 auto;z-index:10;height:var(--testata);display:flex;align-items:center;gap:1rem 1.5rem;padding:0 var(--lato);background:var(--barra);transition:background-color .3s}
 .nome{font-size:1.3rem;text-decoration:none;white-space:nowrap;display:flex;align-items:center;min-height:44px}.compra{white-space:nowrap}
 .avviso{font-size:.8125rem;color:var(--tenue);border:1px solid var(--filo);border-radius:.45rem;padding:.12rem .5rem;white-space:nowrap}
 .testata nav{display:flex;gap:.4rem;margin-left:auto}
@@ -36,7 +33,7 @@ button,input{font:inherit;color:inherit}
 .compra-prezzo{font-variant-numeric:tabular-nums}
 
 main{position:relative;z-index:1}
-#tela{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#tela{position:fixed;inset:0 0 auto;width:100%;height:100vh;height:100lvh;z-index:0;pointer-events:none}
 .palco{position:sticky;top:var(--testata);height:calc(100svh - var(--testata))}
 .palco[data-gira]{touch-action:pan-y;cursor:grab}
 .palco[data-gira]:active{cursor:grabbing}
@@ -125,7 +122,8 @@ summary::after{content:'';width:.55rem;height:.55rem;border:solid;border-width:0
 .totale strong{font-size:clamp(2rem,3.4vw,3rem);letter-spacing:-.025em;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .garanzie{list-style:none;padding:0;display:grid;gap:.35rem;margin-top:.6rem}
 
-.scheda{position:relative;z-index:6;background:#fff;color:#1d1d1f;padding:clamp(4rem,9vw,8rem) var(--lato);display:grid;grid-template-columns:3fr 2fr;gap:3rem clamp(2rem,6vw,7rem);align-items:start}
+/* fondi quasi pieni e non pieni: con un fondo pieno sopra la tela, Chrome taglia il 3D dal lato sbagliato */
+.scheda{position:relative;z-index:6;background:#fffffffe;color:#1d1d1f;padding:clamp(4rem,9vw,8rem) var(--lato);display:grid;grid-template-columns:3fr 2fr;gap:3rem clamp(2rem,6vw,7rem);align-items:start}
 .scheda>h2{grid-column:1/-1}
 .specifiche{border-collapse:collapse;width:100%}
 .specifiche :is(td,th){text-align:left;padding:.85rem 1.2rem .85rem 0;border-top:1px solid var(--filo);vertical-align:top}
@@ -135,7 +133,7 @@ summary::after{content:'';width:.55rem;height:.55rem;border:solid;border-width:0
 .domande details{border-top:1px solid var(--filo);padding:.35rem 0}
 .domande summary{justify-content:space-between;padding-right:.3rem}
 .domande p{padding-bottom:.9rem}
-footer{position:relative;z-index:6;background:#f5f5f7;padding:3rem var(--lato) 4rem;display:grid;grid-template-columns:3fr 2fr;gap:1.5rem clamp(2rem,6vw,7rem);font-size:.9375rem;color:#6e6e73}
+footer{position:relative;z-index:6;background:#f5f5f7fe;padding:3rem var(--lato) 4rem;display:grid;grid-template-columns:3fr 2fr;gap:1.5rem clamp(2rem,6vw,7rem);font-size:.9375rem;color:#6e6e73}
 footer strong{color:#1d1d1f}
 dialog{margin:auto;border:0;border-radius:1.75rem;padding:clamp(1.6rem,4vw,2.8rem);width:min(34rem,calc(100vw - 2rem));background:var(--rialzo);color:var(--testo)}
 dialog[open]{display:grid;gap:1.1rem}
@@ -179,6 +177,7 @@ dialog::backdrop{background:#0008}
   .capitolo,.componi{display:block;padding:0}
   .capitolo .palco{position:relative;top:0;height:58svh}
   .capitolo .palco.reale{height:min(74svh,38rem)}
+  .capitolo .palco.reale{z-index:6}.palco.reale::after{content:'';position:absolute;inset:auto 0 -2px;height:5rem;background:linear-gradient(transparent,var(--campo))}
   .capitolo .testo{min-height:0;padding:2.2rem var(--lato) 4.5rem;gap:1.2rem}
   .segmenti{width:100%}.segmenti label{flex:1}.segmenti span{padding:0 .4rem}
   .componi .palco{position:sticky;top:var(--testata);height:36svh;z-index:4;background:var(--campo)}

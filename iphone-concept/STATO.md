@@ -6,8 +6,14 @@
 - Modello originale Pro e Pro Max, 4 finiture calibrate a occhio sulle foto ufficiali
 - Provati sulla build: conti, salvataggio, diaframma a mano, scelta del colore nel film, ancore, 320, 820, 844x390 e 1920 px, movimento ridotto, riserva senza 3D, riquadro con regole di sicurezza simili all'artifact
 
+## Fluidità e difetti corretti
+- Luci della città disegnate a risoluzione ridotta quando sono sfocate; risoluzione massima 1,5x, che scende da sola se i fotogrammi arrivano tardi; niente sfocatura sulla barra; si ridisegna solo se qualcosa si muove; ogni scena è provata in anticipo in un pixel
+- Confronto senza scheda grafica, 1440x900 retina: città sfocata da 1 a 5,7 fotogrammi al secondo, città nitida da 6 a 12,3. Serve solo a confrontare le due versioni
+- Telefono: la barra del browser che va e viene non sposta più le scene
+- Telefono tagliato a fine configuratore: difetto di Chrome con un fondo opaco sopra la tela. Per questo i fondi di `.scheda` e `footer` sono quasi pieni: non renderli pieni
+
 ## Manca
-- Prova su iPhone e Android veri e su Safari: fluidità non misurata. La scena più pesante è quella dei quattro colori (160 chiamate, 285.000 triangoli)
+- Prova su iPhone e Android veri e su Safari: fluidità non misurata. La scena più pesante è quella dei quattro colori (160 chiamate di disegno, 285.000 triangoli)
 - Prova con lettore di schermo
 - Scheda per la vetrina, quando si sa dove va
 

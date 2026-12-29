@@ -8,11 +8,16 @@ export const MISURE = { pro: { w: 71.9, h: 150, d: 8.75 }, max: { w: 78, h: 163.
 const LENTE = { pro: [21.56, 41.4, -8.6], max: [24.6, 48.1, -8.6] }; // asse della fotocamera principale
 
 const immagini = new Map();
+// in Chrome le immagini si decodificano fuori dal filo principale, così la pagina non si ferma mentre arrivano
+const carica = async (url) => {
+  if (!navigator.userAgentData || url.startsWith('data:')) return new THREE.TextureLoader().loadAsync(url);
+  const t = new THREE.Texture(await createImageBitmap(await (await fetch(url)).blob(), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.flipY = false; t.needsUpdate = true; return t;
+};
 function texture(def, renderer) {
   const chiave = [def.t, def.uv, def.colore].join();
-  if (!immagini.has(chiave)) immagini.set(chiave, new THREE.TextureLoader().loadAsync(via(`t/${def.t}.webp`)).then((t) => {
+  if (!immagini.has(chiave)) immagini.set(chiave, carica(via(`t/${def.t}.webp`)).then((t) => {
     t.colorSpace = def.colore ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.channel = def.uv;
-    t.wrapS = t.wrapT = def.s_wrapS === 'clamp' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = 8;
+    t.wrapS = t.wrapT = def.s_wrapS === 'clamp' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = 4;
     renderer.initTexture(t); return t;
   }));
   return immagini.get(chiave);
@@ -73,7 +78,8 @@ export async function caricaTelefono(taglia, mat) {
   const l0 = lamelle[0], m0 = l0.children[0], punti = [], q = new THREE.Vector3(), pos = m0.geometry.attributes.position; m0.updateMatrix();
   for (let i = 0; i < pos.count; i++) { q.fromBufferAttribute(pos, i).applyMatrix4(m0.matrix); punti.push([q.x, q.y]); }
   const apotema = (a) => { const c = Math.cos(a), s = Math.sin(a); let r = 9; for (const [x, y] of punti) r = Math.min(r, Math.hypot(l0.position.x + c * x - s * y - asse[0], l0.position.y + s * x + c * y - asse[1])); return r; };
-  g.userData = { taglia, asse, mat, fronte, dorso, apotema, angolo(a) { for (const l of lamelle) l.rotation.z = a; }, diaframma(f) { const R = APERTO * 1.48 / f; let lo = CHIUSO, hi = SPALANCATO; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; apotema(m) > R ? (hi = m) : (lo = m); } this.angolo((lo + hi) / 2); } };
+  const passoA = (i) => CHIUSO + (SPALANCATO - CHIUSO) * i / 63, tavola = Array.from({ length: 64 }, (_, i) => apotema(passoA(i))); let ultimo = 0; // calcolata una volta, non a ogni fotogramma
+  g.userData = { taglia, asse, mat, fronte, dorso, apotema, angolo(a) { for (const l of lamelle) l.rotation.z = a; }, diaframma(f) { if (f === ultimo) return; ultimo = f; const R = APERTO * 1.48 / f; let i = 1; while (i < 63 && tavola[i] < R) i++; const k = Math.min(1, Math.max(0, (R - tavola[i - 1]) / (tavola[i] - tavola[i - 1] || 1))); this.angolo(passoA(i - 1 + k)); } };
   return g;
 }
 

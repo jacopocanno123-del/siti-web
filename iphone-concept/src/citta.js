@@ -18,12 +18,12 @@ export function creaCitta(quante) {
     if (caso() < .7) metti(p.s * p.x, piano, -p.z - riga, c, .5 + caso() * .9); else metti(p.s * (p.x + ((caso() * 7) | 0) * 2.6), piano, -p.z, c, .4 + caso() * .7); }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const a = (n, v, k) => g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(v), k)); a('aPos', pos, 3); a('aCol', col, 3); a('aTipo', tipo, 1); a('aMeta', meta, 2); g.instanceCount = tipo.length;
-  const u = { uVolo: { value: 0 }, uTempo: { value: 0 }, uA: { value: 1 }, uSchermo: { value: new THREE.Vector2(1, 1) }, uRaccolta: { value: 0 }, uChip: { value: 0.3 }, uCentro: { value: new THREE.Vector2() }, uRaggio: { value: 9 }, uV: { value: 0 }, uOcchio: { value: new THREE.Vector2() }, uChiuso: { value: 0 } };
+  const u = { uVolo: { value: 0 }, uTempo: { value: 0 }, uA: { value: 1 }, uSchermo: { value: new THREE.Vector2(1, 1) }, uRaccolta: { value: 0 }, uChip: { value: 0.3 }, uCentro: { value: new THREE.Vector2() }, uRaggio: { value: 9 }, uV: { value: 0 }, uOcchio: { value: new THREE.Vector2() }, uChiuso: { value: 0 }, uOrizzonte: { value: 0 } };
   const crea = (riflesso) => { const m = new THREE.ShaderMaterial({ uniforms: { ...u, uRif: { value: riflesso } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
-    vertexShader: `attribute vec3 aPos,aCol; attribute float aTipo; attribute vec2 aMeta; uniform float uVolo,uTempo,uA,uRaccolta,uChip,uRif; uniform vec2 uSchermo,uOcchio,uCentro; varying vec2 vP; varying vec3 vC; varying vec2 vS; varying float vR;
+    vertexShader: `attribute vec3 aPos,aCol; attribute float aTipo; attribute vec2 aMeta; uniform float uVolo,uTempo,uA,uRaccolta,uChip,uRif,uOrizzonte; uniform vec2 uSchermo,uOcchio,uCentro; varying vec2 vP; varying vec3 vC; varying vec2 vS; varying float vR;
       void main(){ vec3 p=aPos; if(aTipo>1.5) p.z+=uTempo*11.; else if(aTipo>.5) p.z-=uTempo*6.;
         float z=mod(-p.z-uVolo*${LUNGA.toFixed(1)}*1.6,${LUNGA.toFixed(1)}); z=max(z,.01); float asp=uSchermo.x/uSchermo.y;
-        float y=p.y-5.2-uOcchio.y; if(uRif>.5) y=-p.y-5.2-uOcchio.y; vec2 n=vec2((p.x-uOcchio.x)/asp,y)/z*2.5;
+        float y=p.y-5.2-uOcchio.y; if(uRif>.5) y=-p.y-5.2-uOcchio.y; vec2 n=vec2((p.x-uOcchio.x)/asp,y)/z*2.5; n.y+=uOrizzonte;
         float r=(1.1+20./z)*uSchermo.y/900.+uA*uSchermo.y*.046; float vic=smoothstep(4.,16.,z)*(1.-smoothstep(${(LUNGA * .72).toFixed(1)},${LUNGA.toFixed(1)},z));
         float ritardo=fract(aPos.x*7.13+aPos.y*3.77+aPos.z*1.31)*.45; float k=smoothstep(ritardo,ritardo+.55,uRaccolta);
         vec2 meta=aMeta*uChip/vec2(asp,1.)+uCentro; float arco=sin(k*3.1416)*.25; n=mix(n,meta,k)+vec2(-(meta-n).y,(meta-n).x)*arco; r=mix(r,(2.1+1.2*fract(aPos.x*3.7))*uSchermo.y/900.,k);
@@ -39,6 +39,6 @@ export function creaCitta(quante) {
   // foschia luminosa sull'orizzonte
   const cielo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
     vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
-    fragmentShader: 'precision highp float; varying vec2 v; uniform float uV,uRaccolta; uniform vec2 uSchermo; void main(){ float x=v.x*uSchermo.x/uSchermo.y; float d=length(vec2(x*.55,v.y*(v.y<0.?1.9:1.))); vec3 c=vec3(.42,.21,.10)*exp(-d*4.2)*.62+vec3(.05,.07,.15)*exp(-abs(v.y)*2.2)*.7; float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5)/255.; gl_FragColor=vec4((c+g)*uV*(1.-uRaccolta),0.); }' })); cielo.frustumCulled = false; cielo.renderOrder = 10;
-  const tutto = new THREE.Group(); tutto.add(cielo, crea(1), crea(0)); tutto.userData = u; return tutto;
+    fragmentShader: 'precision highp float; varying vec2 v; uniform float uV,uRaccolta,uOrizzonte; uniform vec2 uSchermo; void main(){ float y=v.y-uOrizzonte; float x=v.x*uSchermo.x/uSchermo.y; float d=length(vec2(x*.55,y*(y<0.?1.9:1.))); vec3 c=vec3(.42,.21,.10)*exp(-d*4.2)*.62+vec3(.05,.07,.15)*exp(-abs(y)*2.2)*.7; float g=fract(sin(dot(gl_FragCoord.xy,vec2(12.98,78.23)))*43758.5)/255.; gl_FragColor=vec4((c+g)*uV*(1.-uRaccolta),0.); }' })); cielo.frustumCulled = false; cielo.renderOrder = 10;
+  const tutto = new THREE.Group(); tutto.add(cielo, crea(1), crea(0)); tutto.userData = { ...u, dimezza() { g.instanceCount = Math.ceil(tipo.length / 2); } }; return tutto;
 }

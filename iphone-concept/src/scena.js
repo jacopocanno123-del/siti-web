@@ -5,7 +5,7 @@ import { creaMateriali, caricaTelefono, creaStudio, MISURE } from './modello.js'
 import { creaLettere } from './lettere.js';
 import { creaCitta } from './citta.js';
 import { creaInterno, CHIP } from './interno.js';
-import { PASSO, DURATA, SOSTE } from './tempi.js';
+import { DURATA, SOSTE } from './tempi.js';
 
 const PI = Math.PI, FOV = 24, TAN = Math.tan((FOV / 2) * PI / 180), COLORI = ['borgogna', 'ghiacciaio', 'argento', 'nero'];
 const VISTE = { dorso: [0.12, PI + 0.5, 0], fronte: [0.04, -0.34, 0], lato: [0.1, PI / 2 + 0.16, 0] };
@@ -19,7 +19,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma }) {
   r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.2; r.setClearColor(0, 0); r.autoClear = false;
   const ridotto = matchMedia('(prefers-reduced-motion:reduce)'), stretto = matchMedia('(max-width:820px)');
   const scena = new THREE.Scene(), notte = new THREE.Scene(), ambiente = creaStudio(r), camera = new THREE.PerspectiveCamera(FOV, 1, 10, 6000);
-  let dprMax = stretto.matches ? 1.75 : 2, W = 0, H = 0, sporco = true;
+  let W = 0, H = 0, sporco = true, scala = 1, cimaColori = 0;
 
   // --- telefoni: uno per taglia e finitura, creati quando servono ---
   const materiali = {}, telefoni = {};
@@ -36,6 +36,15 @@ export async function avviaScena(tela, stato, { pronto, diaframma }) {
   const citta = creaCitta(stretto.matches ? 1300 : 2400), uC = citta.userData; notte.add(citta);
   const interno = creaInterno(ambiente), dentro = new THREE.Group(); dentro.add(interno.vapore, interno.scheda, interno.batteria, interno.vassoio); dentro.visible = false; scena.add(dentro);
   // dietro le lamelle: scrive solo la profondità, così nel foro resta la città
+  // le luci si disegnano a parte: più sono sfocate, meno pixel servono, e il risultato è identico
+  const quadro = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: false }), uQ = { t: { value: quadro.texture }, k: { value: new THREE.Vector2(1, 1) }, foro: { value: new THREE.Vector4(0, 0, 1, 99) } }, posaLuci = new THREE.Scene();
+  posaLuci.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: uQ, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+    vertexShader: 'varying vec2 v,p; uniform vec2 k; uniform vec4 foro; void main(){ p=(position.xy-foro.xy)*vec2(foro.z,1.); v=(position.xy*.5+.5)*k; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 v,p; uniform sampler2D t; uniform vec4 foro; void main(){ if(length(p)>foro.w) discard; gl_FragColor=vec4(texture2D(t,v).rgb,0.); }' }))); posaLuci.children[0].frustumCulled = false;
+  function disegnaCitta() {
+    const s = mix(1, 0.4, lim(uC.uA.value * 2)), w = Math.max(1, Math.floor(quadro.width * s)), h = Math.max(1, Math.floor(quadro.height * s));
+    quadro.viewport.set(0, 0, w, h); quadro.scissor.set(0, 0, w, h); quadro.scissorTest = true; uC.uSchermo.value.set(w, h); uQ.k.value.set(w / quadro.width, h / quadro.height);
+    r.setRenderTarget(quadro); r.clear(true, false, false); r.render(notte, camera); r.setRenderTarget(null);
+  }
   const tappo = new THREE.Mesh(new THREE.CircleGeometry(4.1, 48), new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide })); tappo.renderOrder = -100; tappo.visible = false; scena.add(tappo);
 
   const palchi = [...document.querySelectorAll('.palco')].map((el) => ({ el, sez: el.parentElement, posa: el.dataset.posa, gira: [0, 0], vel: 0, vivo: null }));
@@ -48,17 +57,17 @@ export async function avviaScena(tela, stato, { pronto, diaframma }) {
   let T = 0, accensione = ridotto.matches ? 1 : 0, tempo = 0, f = 1.48; const peso = { borgogna: 0, ghiacciaio: 0, argento: 0, nero: 0 };
   function vistaFilm(T, R) {
     const asp = W / H, alto = asp < 0.8, bassa = H < 560 ? 1.3 : 1, u = c_e('pro', stato.finitura)?.userData, A = u ? [u.asse[0], u.asse[1], LAMA] : [0, 0, LAMA], C = [CHIP[0], CHIP[1], CHIP[2] + 0.4];
-    const g = 1 - tra(T, 0.05, 0.9), eroe = alto ? 150 / 0.84 / asp : Math.max(150 / 0.55 / asp, 150) * bassa, scoppio = alto ? 284 : Math.max(246, 345 / asp), fila = alto ? 165 / 0.94 / asp : Math.max(244, 370 / asp) * bassa;
+    const g = 1 - tra(T, 0.05, 0.9), eroe = alto ? 150 / 0.84 / asp : Math.max(150 / 0.55 / asp, 150) * bassa, scoppio = alto ? 284 : Math.max(246, 345 / asp), spazio = Math.max(80, cimaColori - 80), fila = Math.max(alto ? 165 / 0.94 / asp : Math.max(244, 370 / asp), R.h * (alto ? 180 : 162) / spazio), yFila = (66 + spazio / 2) / R.h; // la fila sta sempre tra la barra e il titolo
     const rot = chiavi(T, [[0, [alto ? -1.12 : -1.2, PI + FILM.gira[0] * g, PI / 2]], [1.35, [0.16, PI + 0.42, 0.1]], [2.4, [0, PI, 0]], [3.4, [0, PI, 0]], [3.41, [0, 0, 0]], [7.3, [0, 0, 0]], [8.2, [-0.5, 0.32, 0.12]], [9.3, alto ? [-0.98, 0.42, 0.2] : [0.16, 0.92, 0]], [10, alto ? [-0.94, 0.52, 0.2] : [0.18, 0.8, 0]], [11, [0.06, PI + 0.36, 0]], [DURATA, VISTE.dorso]]);
     const foco = chiavi(T, [[0, [0, 0, 0]], [1.35, A], [3.4, A], [3.41, C], [8.2, C], [9.3, alto ? [0, 4, 20] : [0, 0, 22]], [10, alto ? [0, 4, 20] : [0, 0, 22]], [11, [0, 0, 0]]]);
     const mm = Math.exp(chiavi(T, [[0, Math.log(eroe)], [1.35, Math.log(alto ? 118 : 72)], [2.4, Math.log(alto ? 26 : 17)], [3.4, Math.log(alto ? 4.2 : 2.6)], [3.41, Math.log(62)], [7.3, Math.log(alto ? 80 : 62)], [8.2, Math.log(alto ? 74 : 48)], [9.3, Math.log(scoppio)], [10, Math.log(scoppio * 0.97)], [11, Math.log(fila)], [12.1, Math.log(fila)], [DURATA, Math.log(Math.max(196, 98 / asp))]]));
-    const x = chiavi(T, [[0, 0.5], [1.35, alto ? 0.5 : 0.66], [2.4, 0.5], [8.2, 0.5], [9.3, alto ? 0.46 : 0.65], [10, alto ? 0.46 : 0.65], [11, 0.5]]), y = chiavi(T, [[0, alto ? 0.505 : bassa > 1 ? 0.52 : 0.575], [1.35, alto ? 0.4 : 0.5], [2.4, 0.5], [7.3, alto ? 0.42 : 0.44], [8.2, alto ? 0.42 : 0.44], [9.3, alto ? 0.39 : 0.55], [10, alto ? 0.39 : 0.55], [11, alto ? 0.42 : 0.415], [12.1, alto ? 0.42 : 0.415], [DURATA, 0.5]]);
+    const x = chiavi(T, [[0, 0.5], [1.35, alto ? 0.5 : 0.66], [2.4, 0.5], [8.2, 0.5], [9.3, alto ? 0.46 : 0.65], [10, alto ? 0.46 : 0.65], [11, 0.5]]), y = chiavi(T, [[0, alto ? 0.505 : bassa > 1 ? 0.52 : 0.575], [1.35, alto ? 0.4 : 0.5], [2.4, 0.5], [7.3, alto ? 0.42 : 0.44], [8.2, alto ? 0.42 : 0.44], [9.3, alto ? 0.39 : 0.55], [10, alto ? 0.39 : 0.55], [11, yFila], [12.1, yFila], [DURATA, 0.5]]);
     const q = quat(rot); if (T < 3.4 || T > 7.4) q.premultiply(q0.setFromEuler(eu.set(punta.vy * 0.05, punta.vx * 0.09, 0, 'XYZ')));
     return { q, foco: new THREE.Vector3(...foco), mm, clip: 0, x: R.x + R.w * x, y: R.y + R.h * y, h: R.h };
   }
   const apertura = (T) => chiavi(T, [[0, 1.48], [1.35, 4], [2.2, 4], [3.1, 1.48], [4.9, 1.48], [5.7, 4]]);
 
-  function giraFilm(R, dt, taglio, v) {
+  function giraFilm(R, dt, taglio, v, sfuma = 1) {
     const alto = W / H < 0.8, principale = c_e('pro', stato.finitura); if (!principale) return;
     // luce d'apertura: dal buio, i pannelli dello studio scorrono sulla scocca
     const L = accensione, buio = 1 - (1 - tra(T, 6.2, 6.4)) * tra(T, 3.2, 3.4), giro = mix(2.6, 0, tra(L, 0, 1));
@@ -68,9 +77,9 @@ export async function avviaScena(tela, stato, { pronto, diaframma }) {
       const manuale = stato.fMano && T > 3.5 && T < 6.3, meta = manuale ? stato.fMano : apertura(T);
       if (!manuale) stato.fMano = null; f = manuale ? mix(f, meta, 1 - Math.exp(-6 * dt)) : Math.abs(f - meta) > 0.4 ? mix(f, meta, 1 - Math.exp(-9 * dt)) : meta;
       uC.uA.value = Math.pow(lim((1 / f - 0.25) / (1 / 1.48 - 0.25)), 1.15); uC.uChiuso.value = lim((f - 1.5) * 4);
-      uC.uVolo.value = (T - 2) * 0.085 + tempo * 0.0035; uC.uTempo.value = tempo; uC.uOcchio.value.set(punta.vx * 1.5, -punta.vy * 0.7);
+      uC.uVolo.value = (T - 2) * 0.085 + tempo * 0.0035; uC.uTempo.value = tempo; uC.uOrizzonte.value = 1 - R.h / H; uC.uOcchio.value.set(punta.vx * 1.5, -punta.vy * 0.7);
       uC.uRaccolta.value = tra(T, 6.1, 7.25); uC.uChip.value = 8.5 / (v.mm / 2); uC.uCentro.value.set(((v.x - W / 2) / W) * 2, -((v.y - H / 2) / H) * 2); uC.uV.value = tra(T, 2.05, 2.9) * (1 - tra(T, 7.2, 7.75));
-      if (T < 3.41) { r.setScissor(...taglio); r.render(notte, camera); r.clearDepth(); }
+      uQ.foro.value.set(uC.uCentro.value.x, uC.uCentro.value.y, W / H, T < 3.41 ? 12 / v.mm * R.h / H : 99); disegnaCitta(); if (T < 3.41) { r.setScissor(...taglio); r.render(posaLuci, camera); r.clearDepth(); }
     } else f = apertura(T);
     diaframma(T > 2 && T < 6.5 ? f : null, !stato.fMano);
     // --- lettere ---
@@ -86,7 +95,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma }) {
       const q = quat([0.05 + punta.vy * 0.05, PI + (alto ? 0.34 : 0.4 - s * 0.05) + punta.vx * 0.12 + (1 - entra) * 0.9 - peso[n] * 0.06, 0]);
       if (mio) { const p = new THREE.Vector3().copy(v.foco).negate().applyQuaternion(v.q), k = inFila * (1 - via); pos.lerpVectors(p, pos, k); q.slerpQuaternions(v.q, q, k); }
       g.position.copy(pos); g.quaternion.copy(q); u.fronte.position.z = 0; u.dorso.position.z = 0;
-      let k = mio ? 1 : entra * (1 - esce) * 0.92; if (T < 1.5) k *= tra(L, 0.02, 0.9) * 0.98; luce(g, k * buio, T < 3 ? giro + tra(T, 0, 1.35) * 0.5 : T > 10.4 ? mix(-0.5, 0, tra(T, 10.8, DURATA)) + punta.vx * 0.15 : 0); u.mat.KSynYqGGNGMUJti.userData.acceso.value = mio ? tra(T, 8.9, 9.6) : 0;
+      let k = mio ? 1 : entra * (1 - esce) * 0.92; if (T < 1.5) k *= tra(L, 0.02, 0.9) * 0.98; luce(g, k * buio * sfuma, T < 3 ? giro + tra(T, 0, 1.35) * 0.5 : T > 10.4 ? mix(-0.5, 0, tra(T, 10.8, DURATA)) + punta.vx * 0.15 : 0); u.mat.KSynYqGGNGMUJti.userData.acceso.value = mio ? tra(T, 8.9, 9.6) : 0;
       if (mio) u.diaframma(Math.min(f, 4));
     }
     tappo.visible = T > 2 && T < 3.41; if (tappo.visible) { const p = principale; tappo.position.set(p.userData.asse[0], p.userData.asse[1], LAMA + 0.75).applyQuaternion(p.quaternion).add(p.position); tappo.quaternion.copy(p.quaternion); }
@@ -104,10 +113,10 @@ export async function avviaScena(tela, stato, { pronto, diaframma }) {
     } else etichette(0);
     inquadra(v);
     if (lettere.visible) {
-      const z = -150, mmz = v.mm * (camera.position.z - z) / camera.position.z, largo = mmz * (W / H), dim = alto ? largo * 1.02 : Math.min(largo * 0.78, mmz * (H < 560 ? 1.1 : 1.45)), u = lettere.userData;
+      const z = -150, mmz = v.mm * (camera.position.z - z) / camera.position.z, largo = mmz * (W / H), dim = alto ? largo * 1.02 : Math.min(largo * 0.78, mmz * (H < 560 ? 1.1 : Math.min(1.45, 6 * (0.442 - 175 / H)))), u = lettere.userData;
       lettere.scale.set(dim / 2, dim / 2 * (alto ? 1.45 : 1), 1); lettere.position.set(0, mmz * (alto ? 0.075 : 0.115) + T * mmz * 0.1, z); u.uV.value = vL; u.uL.value.set(mix(-1.5, 0.28, tra(L, 0.05, 1)) + punta.vx * 0.55 + Math.sin(tempo * 0.35) * 0.16 * L, 0.2 - punta.vy * 0.4);
     }
-    r.setScissor(...taglio); r.render(scena, camera); if (c && T >= 3.41) r.render(notte, camera); // dopo l'obiettivo le luci stanno sopra a tutto: si posano sul chip
+    r.setScissor(...taglio); r.render(scena, camera); if (c && T >= 3.41) r.render(posaLuci, camera); // dopo l'obiettivo le luci stanno sopra a tutto: si posano sul chip
   }
 
   // etichette in HTML agganciate agli strati
@@ -146,10 +155,10 @@ export async function avviaScena(tela, stato, { pronto, diaframma }) {
     camera.near = Math.max(0.4, camera.position.z * 0.4); camera.far = camera.position.z + 700; camera.updateProjectionMatrix();
   }
   let spin = 1, mostrato = null, spinta = 0;
-  function disegna(v, taglio, taglia, acceso) {
+  function disegna(v, taglio, taglia, acceso, chiaro = 1) {
     const g = c_e(taglia, mostrato) || c_e(taglia, stato.finitura); if (!g) return;
     g.visible = true; g.quaternion.copy(v.q).multiply(q0.setFromEuler(eu.set(0, spin < 1 ? 2 * PI * tra(spin, 0, 1) : 0, 0))); g.position.copy(v.foco).negate().applyQuaternion(g.quaternion); g.scale.setScalar(1 - spinta);
-    const u = g.userData; u.fronte.position.z = u.dorso.position.z = 0; luce(g, 1, 0); u.mat.KSynYqGGNGMUJti.userData.acceso.value = acceso; u.diaframma(1.48);
+    const u = g.userData; u.fronte.position.z = u.dorso.position.z = 0; luce(g, chiaro, 0); u.mat.KSynYqGGNGMUJti.userData.acceso.value = acceso; u.diaframma(1.48);
     inquadra(v); r.setScissor(...taglio); r.render(scena, camera); g.visible = false;
   }
   function ammorbidisci(p, v, dt) {
@@ -160,20 +169,32 @@ export async function avviaScena(tela, stato, { pronto, diaframma }) {
   }
   const nascondi = () => { for (const k in telefoni) { const g = telefoni[k]; if (g.isObject3D) { g.visible = false; g.scale.setScalar(1); } } lettere.visible = dentro.visible = tappo.visible = false; };
 
-  const grande = { vivo: null }; let prima = 0, lenti = 0, conta = 0;
+  const grande = { vivo: null }; let prima = 0, conta = 0, gesto = 0, bloccoY = -1;
+  // qualità adattiva: se i fotogrammi non arrivano in tempo si riducono i pixel; se non serve a nulla (risparmio energetico) si torna indietro
+  const ritmo = { tot: 0, n: 0, salta: 60, prima: 0, basta: false };
+  function controllaRitmo(vero) {
+    if (ritmo.basta || vero > 1) return; if (ritmo.salta > 0) { ritmo.salta--; return; }
+    ritmo.tot += Math.min(vero, 0.12); if (++ritmo.n < 24) return; const media = ritmo.tot / ritmo.n; ritmo.tot = ritmo.n = 0;
+    if (ritmo.prima && media > ritmo.prima * 0.93) { scala = Math.min(1, scala / 0.8); ritmo.basta = true; return misura(true); }
+    if (media < 0.0205) { ritmo.prima = 0; return; }
+    if (scala < 0.6) { ritmo.basta = true; citta.userData.dimezza(); return; }
+    ritmo.prima = media; scala *= 0.8; ritmo.salta = 6; misura(true);
+  }
   function ciclo(ora) {
     requestAnimationFrame(ciclo);
     const vero = (ora - prima) / 1000, dt = lim(vero || 0.016, 0, 0.05); prima = ora; if (document.hidden) return;
     // istante del film, ammorbidito: la rotella del mouse a scatti diventa un movimento di macchina
-    const top = FILM.sez.getBoundingClientRect().top; let meta = lim(-top / (H * PASSO), 0, DURATA);
+    for (const p of palchi) { p.R = riquadro(p.el); p.S = riquadro(p.sez); } // tutte le letture prima, le scritture dopo
+    const S = FILM.S; let meta = lim(-S.y / Math.max(1, S.h - FILM.R.h), 0, 1) * DURATA;
     if (ridotto.matches) { meta = SOSTE.reduce((a, b) => (Math.abs(b - meta) < Math.abs(a - meta) ? b : a)); T = meta; }
-    else if (Math.abs(meta - T) > 2.6) T = meta; else T += (meta - T) * (1 - Math.exp(-7 * dt)); if (Math.abs(meta - T) < 0.0004) T = meta;
-    const fine = FILM.sez.getBoundingClientRect().bottom, nelFilm = fine > H * 0.98;
-    if (nelFilm || Math.abs(meta - T) > 0) sporco = true;
+    else if (Math.abs(meta - T) > 2.6) T = meta; else T += (meta - T) * (1 - Math.exp(-13 * dt)); if (Math.abs(meta - T) < 0.0004) T = meta;
+    const fine = S.y + S.h, nelFilm = fine > FILM.R.h * 0.98;
+    if (S.y !== bloccoY || sporco) { bloccoY = S.y; gesto = ora; }
+    // si ridisegna solo se qualcosa si muove: gesto recente, luci d'apertura, città
+    if (Math.abs(meta - T) > 0 || (fine > 0 && (ora - gesto < 1600 || accensione < 1 || (!ridotto.matches && (T < 1 || (T > 2 && T < 7.75)))))) sporco = true;
     if (!sporco) return; sporco = false; tempo += ridotto.matches ? 0 : dt; if (T > 0.5) accensione = 1; else if (accensione < 1) accensione = Math.min(1, accensione + dt / 2.6);
     punta.vx += (punta.x - punta.vx) * (1 - Math.exp(-4 * dt)); punta.vy += (punta.y - punta.vy) * (1 - Math.exp(-4 * dt));
-    // qualità adattiva
-    if (vero > 0.03 && vero < 0.5) { if (++lenti > 20 && dprMax > 1) { dprMax = Math.max(1, dprMax - 0.35); lenti = 0; misura(); } } else lenti = Math.max(0, lenti - 0.5);
+    controllaRitmo(vero);
     if (spin < 1) { spin = Math.min(1, spin + dt / 1.05); if (spin > 0.34) mostrato = stato.finitura; sporco = true; } else mostrato = stato.finitura;
     spinta *= Math.exp(-6 * dt); if (spinta > 0.002) sporco = true; else spinta = 0;
     for (const p of palchi) if (Math.abs(p.vel) > 0.01) { p.gira[0] += p.vel * dt; p.vel *= Math.exp(-3.2 * dt); sporco = true; }
@@ -182,21 +203,25 @@ export async function avviaScena(tela, stato, { pronto, diaframma }) {
     const intero = [0, 0, W, H], bat = palchi[1], accesa = (R) => tra(R.y / H, 0.75, 0.1), acc = (p, R) => (p === bat ? 1.0001 - tra(R.y / H, 0.05, 0.7) : 1);
     if (stretto.matches) {
       for (const p of palchi) {
-        const R = riquadro(p.el); if (R.y > H || R.y + R.h < 0) continue; const taglio = [0, H - R.y - R.h, W, R.h]; r.setScissor(...taglio);
-        if (p === FILM) giraFilm(R, dt, taglio, vistaFilm(T, R)); else disegna(ammorbidisci(p, posa(p, R), dt), taglio, stato.taglia, acc(p, R));
+        const R = p.R; if (R.y > H || R.y + R.h < 0) continue; const basso = p === FILM ? Math.min(H, fine) : R.y + R.h, taglio = [0, H - basso, W, basso - R.y]; r.setScissor(...taglio);
+        if (p === FILM) giraFilm(R, dt, taglio, vistaFilm(T, R), tra(fine / R.h, 0.4, 0.95)); else disegna(ammorbidisci(p, posa(p, R), dt), taglio, stato.taglia, acc(p, R), p === bat ? 1 - tra(R.y / H, 0.3, 0.8) : 1);
       }
-    } else if (nelFilm) { giraFilm(riquadro(FILM.el), dt, intero, vistaFilm(T, riquadro(FILM.el))); grande.vivo = null; }
+    } else if (nelFilm) { giraFilm(FILM.R, dt, intero, vistaFilm(T, FILM.R)); grande.vivo = null; }
     else {
-      let i = 0, t = 0; for (let j = 1; j < palchi.length; j++) { const y = palchi[j].sez.getBoundingClientRect().top / H; if (y < 0.05) i = j; else { if (y < 0.95) t = tra(0.95 - y, 0, 0.9); break; } }
-      const A = palchi[i], RA = riquadro(A.el); if (A === FILM) RA.y = 0; let v = posa(A, RA), a = acc(A, RA); if (t) { const B = palchi[i + 1], RB = riquadro(B.el); if (i === 0) RB.y = 0; v = mescola(v, posa(B, RB), t); a = B === bat ? tra(t, 0.45, 1) : 1; }
+      let i = 0, t = 0; for (let j = 1; j < palchi.length; j++) { const y = palchi[j].S.y / H; if (y < 0.05) i = j; else { if (y < 0.95) t = tra(0.95 - y, 0, 0.9); break; } }
+      const A = palchi[i], RA = { ...A.R }; if (A === FILM) RA.y = 0; let v = posa(A, RA), a = acc(A, RA); if (t) { const B = palchi[i + 1], RB = { ...B.R }; if (i === 0) RB.y = 0; v = mescola(v, posa(B, RB), t); a = B === bat ? tra(t, 0.45, 1) : 1; }
       if (v.y + v.h > 0) { v = ammorbidisci(grande, v, dt); disegna(v, [v.clip, 0, W - v.clip, H], i === 0 && t < 0.5 ? 'pro' : stato.taglia, a); }
     }
     if (++conta === 1) pronto();
   }
 
-  function misura() { W = document.documentElement.clientWidth; H = tela.clientHeight || innerHeight; r.setPixelRatio(Math.min(devicePixelRatio || 1, dprMax)); r.setSize(W, H, false); r.setViewport(0, 0, W, H); uC.uSchermo.value.set(r.domElement.width, r.domElement.height); sporco = true; }
+  function misura(forza) {
+    const w = document.documentElement.clientWidth, h = tela.clientHeight || innerHeight; cimaColori = document.querySelector('.battuta.scelta').offsetTop; sporco = true;
+    if (forza !== true && w === W && h === H) return; W = w; H = h; // la barra del browser che va e viene non cambia la tela
+    const base = Math.min(devicePixelRatio || 1, 1.5, Math.max(1, Math.sqrt(3.2e6 / (W * H)))); r.setPixelRatio(Math.max(0.75, base * scala)); r.setSize(W, H, false); r.setViewport(0, 0, W, H); quadro.setSize(r.domElement.width, r.domElement.height);
+  }
   addEventListener('resize', misura); addEventListener('scroll', () => { sporco = true; }, { passive: true }); document.addEventListener('visibilitychange', () => { sporco = true; });
-  if (matchMedia('(hover:hover)').matches && !ridotto.matches) addEventListener('pointermove', (e) => { punta.x = (e.clientX / W) * 2 - 1; punta.y = (e.clientY / H) * 2 - 1; }, { passive: true });
+  if (matchMedia('(hover:hover)').matches && !ridotto.matches) addEventListener('pointermove', (e) => { punta.x = (e.clientX / W) * 2 - 1; punta.y = (e.clientY / H) * 2 - 1; gesto = performance.now(); }, { passive: true });
 
   for (const p of palchi) if ('gira' in p.el.dataset) {
     let ult = null;
@@ -212,7 +237,15 @@ export async function avviaScena(tela, stato, { pronto, diaframma }) {
     if (stato.vista !== vista) { vista = stato.vista; const p = palchi.at(-1); p.gira = [0, 0]; p.vel = 0; } sporco = true;
   }
   misura(); await aggiorna(); mostrato = stato.finitura; requestAnimationFrame((ora) => { prima = ora; ciclo(ora); });
+  // prova generale: ogni scena si disegna una volta in un pixel, così la prima vera comparsa non inceppa lo scorrimento
+  const prova = (cosa) => new Promise((ok) => requestAnimationFrame(() => {
+    nascondi(); if (cosa) { cosa.visible = true; cosa.position.set(0, 0, 0); inquadra({ mm: 200, h: H, x: W / 2, y: H / 2 }); r.setScissor(0, 0, 1, 1); r.render(scena, camera); cosa.visible = false; } else { disegnaCitta(); r.setScissor(0, 0, 1, 1); r.render(posaLuci, camera); }
+    ritmo.salta = Math.max(ritmo.salta, 4); sporco = true; ok();
+  }));
   // il resto arriva dopo: gli altri colori servono solo a metà film
-  (window.requestIdleCallback || setTimeout)(async () => { for (const c of COLORI) { try { const g = await prendi('pro', c); await r.compileAsync(g, camera, scena); } catch { /* resta il colore scelto */ } } prendi('max', stato.finitura).catch(() => {}); r.compileAsync(notte, camera).catch(() => {}); dentro.visible = true; r.compileAsync(dentro, camera, scena).catch(() => {}); }, { timeout: 2500 });
+  (window.requestIdleCallback || setTimeout)(async () => { 
+    for (const c of COLORI) { try { const g = await prendi('pro', c); await r.compileAsync(g, camera, scena); await prova(g); } catch { /* resta il colore scelto */ } }
+    await prova(dentro); await prova(null); try { await prova(await prendi('max', stato.finitura)); } catch { /* si carica alla scelta */ }
+  }, { timeout: 2500 });
   return { aggiorna, riparti: () => { palchi.at(-1).gira = [0, 0]; palchi.at(-1).vel = 0; sporco = true; } };
 }
