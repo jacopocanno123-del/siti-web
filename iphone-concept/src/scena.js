@@ -14,6 +14,11 @@ const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), tra = (x, a, b) =>
 // valore a un certo istante: tra una chiave e l'altra il movimento parte e si ferma morbido
 const chiavi = (T, k) => { if (T <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (T < k[i][0]) { const t = tra(T, k[i - 1][0], k[i][0]), a = k[i - 1][1], b = k[i][1]; return Array.isArray(a) ? a.map((x, j) => mix(x, b[j], t)) : mix(a, b, t); } return k.at(-1)[1]; };
 
+// grafica integrata o datata: si parte già con meno pixel, senza aspettare che rallenti
+const scheda = (r) => { const g = r.getContext(), i = g.getExtension('WEBGL_debug_renderer_info'); return i ? String(g.getParameter(i.UNMASKED_RENDERER_WEBGL)) : ''; };
+// il punto più luminoso tra 81 punti della tela
+export function luceMassima(r) { const g = r.getContext(), c = r.domElement, px = new Uint8Array(4); let luce = 0, accesi = 0; for (let i = 0; i < 81; i++) { g.readPixels((i % 9 + 0.5) / 9 * c.width | 0, ((i / 9 | 0) + 0.5) / 9 * c.height | 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px); const l = Math.max(px[0], px[1], px[2]); luce = Math.max(luce, l); if (l > 6) accesi++; } return { luce, accesi }; }
+
 export async function avviaScena(tela, stato, { pronto, diaframma, guasto, leggero, diagnosi }) {
   const spento = new AbortController(), ascolta = { passive: true, signal: spento.signal }; let vivo = true, errori = 0;
   // se la scheda grafica interrompe il disegno, chi ci ha avviato riparte da capo con una scena più leggera
@@ -23,7 +28,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
   r.toneMapping = THREE.NeutralToneMapping; r.toneMappingExposure = 1.2; r.setClearColor(0, 0); r.autoClear = false;
   const ridotto = matchMedia('(prefers-reduced-motion:reduce)'), stretto = matchMedia('(max-width:820px)');
   const scena = new THREE.Scene(), notte = new THREE.Scene(), ambiente = creaStudio(r), camera = new THREE.PerspectiveCamera(FOV, 1, 10, 6000);
-  let W = 0, H = 0, sporco = true, scala = leggero ? 0.64 : 1, cimaColori = 0;
+  let W = 0, H = 0, sporco = true, debole = /Intel|Mali-[4T]|Adreno \(TM\) [3-5]/i.test(scheda(r)) || (navigator.deviceMemory || 8) <= 4 || (navigator.hardwareConcurrency || 8) <= 2, scala = leggero ? 0.64 : debole ? 0.72 : 1, provata = false, cimaColori = 0;
 
   // --- telefoni: uno per taglia e finitura, creati quando servono ---
   const materiali = {}, telefoni = {};
@@ -38,7 +43,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
   prendi('pro', stato.finitura).catch(() => {}); // il telefono si scarica mentre si preparano le lettere
   await document.fonts.load('700 200px "Inter Variable"').catch(() => {});
   const lettere = creaLettere('Pro'); scena.add(lettere);
-  const citta = creaCitta(leggero ? 900 : stretto.matches ? 1300 : 2200), uC = citta.userData; notte.add(citta);
+  const citta = creaCitta(leggero ? 900 : stretto.matches ? 1300 : debole ? 1600 : 2200), uC = citta.userData; notte.add(citta);
   const interno = creaInterno(ambiente), dentro = new THREE.Group(); dentro.add(interno.vapore, interno.scheda, interno.batteria, interno.vassoio); dentro.visible = false; scena.add(dentro);
   // dietro le lamelle: scrive solo la profondità, così nel foro resta la città
   // le luci si disegnano direttamente sulla tela, senza superfici intermedie: su alcuni Mac il passaggio intermedio lasciava tutto nero
@@ -64,7 +69,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
     const q = quat(rot); if (T < 3.4 || T > 7.4) q.premultiply(q0.setFromEuler(eu.set(punta.vy * 0.05, punta.vx * 0.09, 0, 'XYZ')));
     return { q, foco: new THREE.Vector3(...foco), mm, clip: 0, x: R.x + R.w * x, y: R.y + R.h * y, h: R.h };
   }
-  const apertura = (T) => chiavi(T, [[0, 1.48], [1.35, 4], [2.2, 4], [3.1, 1.48], [4.9, 1.48], [5.7, 4]]);
+  const apertura = (T) => chiavi(T, [[0, 1.48], [1.35, 4], [2.2, 4], [3.1, 1.48], [4.75, 1.48], [5.95, 4]]);
 
   function giraFilm(R, dt, taglio, v, sfuma = 1) {
     const alto = W / H < 0.8, principale = c_e('pro', stato.finitura); if (!principale) return;
@@ -119,7 +124,9 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
       const z = -150, mmz = v.mm * (camera.position.z - z) / camera.position.z, largo = mmz * (W / H), dim = alto ? largo * 1.02 : Math.min(largo * 0.78, mmz * (H < 560 ? 1.1 : W / H >= 1.75 ? 1.22 : Math.min(1.45, 6 * (0.442 - 175 / H)))), u = lettere.userData;
       lettere.scale.set(dim / 2, dim / 2 * (alto ? 1.45 : 1), 1); lettere.position.set(0, mmz * (alto ? 0.075 : 0.115) + T * mmz * 0.1, z); u.uV.value = vL; u.uL.value.set(mix(-1.5, 0.28, tra(L, 0.05, 1)) + punta.vx * 0.55 + passa * 0.75 + Math.sin(tempo * 0.35) * 0.16, 0.2 - punta.vy * 0.4);
     }
-    r.setScissor(...taglio); r.render(scena, camera); if (c && T >= 3.41) disegnaCitta(taglio); // dopo l'obiettivo le luci stanno sopra a tutto: si posano sul chip
+    r.setScissor(...taglio); r.render(scena, camera); if (c && T >= 3.41) disegnaCitta(taglio);
+    // controllo unico: se la città risulta nera, si riparte con la scena leggera e poi con le immagini, mai uno schermo vuoto
+    if (!provata && T > 3.8 && T < 4.8) { provata = true; if (luceMassima(r).luce < 8) cedi('città nera'); } // dopo l'obiettivo le luci stanno sopra a tutto: si posano sul chip
   }
 
   // etichette in HTML agganciate agli strati
@@ -201,7 +208,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
     if (!sporco) return; sporco = false; tempo += ridotto.matches ? 0 : dt; if (T > 0.5) saluto = 1; else if (saluto < 1) saluto = Math.min(1, saluto + dt / 2.2);
     punta.vx += (punta.x - punta.vx) * (1 - Math.exp(-4 * dt)); punta.vy += (punta.y - punta.vy) * (1 - Math.exp(-4 * dt));
     controllaRitmo(vero);
-    const m = T > 3.42 && T < 5.35 && f < 2.3 ? 0.6 : 1; if (m !== morbida) { morbida = m; misura(true); ritmo.tot = ritmo.n = 0; ritmo.salta = 4; }
+    const m = T > (debole ? 2.95 : 3.42) && T < 5.35 && f < 2.3 ? 0.6 : 1; if (m !== morbida) { morbida = m; misura(true); ritmo.tot = ritmo.n = 0; ritmo.salta = 4; }
     if (spin < 1) { spin = Math.min(1, spin + dt / 1.05); if (spin > 0.34) mostrato = stato.finitura; sporco = true; } else mostrato = stato.finitura;
     spinta *= Math.exp(-6 * dt); if (spinta > 0.002) sporco = true; else spinta = 0;
     for (const p of palchi) if (Math.abs(p.vel) > 0.01) { p.gira[0] += p.vel * dt; p.vel *= Math.exp(-3.2 * dt); sporco = true; }
@@ -219,7 +226,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
       const A = palchi[i], RA = { ...A.R }; if (A === FILM) RA.y = 0; let v = posa(A, RA), a = acc(A, RA); if (t) { const B = palchi[i + 1], RB = { ...B.R }; if (i === 0) RB.y = 0; v = mescola(v, posa(B, RB), t); a = B === bat ? tra(t, 0.45, 1) : 1; }
       if (v.y + v.h > 0) { v = ammorbidisci(grande, v, dt); disegna(v, [v.clip, 0, W - v.clip, H], i === 0 && t < 0.5 ? 'pro' : stato.taglia, a); }
     }
-    if (++conta === 1) pronto(); if (diagnosi) diagnosi({ r, T, f, W, H, scala, morbida, leggero, vero });
+    if (++conta === 1) pronto(); if (diagnosi) try { diagnosi({ r, T, f, W, H, scala, morbida, leggero, vero }); } catch (e) { diagnosi = null; console.warn('diagnosi:', e.message); }
   }
 
   function misura(forza) {

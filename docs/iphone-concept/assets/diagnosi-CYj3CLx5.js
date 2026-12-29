@@ -1,0 +1,10 @@
+import{t}from"./scena-ChEW4DYJ.js";function e(e){let n=document.createElement(`pre`);n.style.cssText=`position:fixed;left:12px;bottom:12px;z-index:99;margin:0;padding:12px 14px;border-radius:10px;background:#062;color:#fff;font:13px/1.45 ui-monospace,monospace;white-space:pre-wrap;max-width:34rem;pointer-events:none`,document.body.append(n);let r=[],i={},a=[[1,`apertura`],[2.6,`obiettivo`],[3.4,`dentro`],[5.1,`città`],[6.4,`nitida`],[8.2,`chip`],[10.4,`strati`],[12.6,`colori`],[99,`fine`]],o=0,s=.016;addEventListener(`error`,t=>r.push(t.message));let c=console.warn;return console.warn=(...t)=>{r.push(t.join(` `).slice(0,140)),c(...t)},({r:c,T:l,f:u,W:d,H:f,scala:p,morbida:m,leggero:h,vero:g})=>{s+=(Math.min(g,.5)-s)*.05;let _=performance.now();if(_-o<400)return;o=_;let v=c.getContext(),y=v.getExtension(`WEBGL_debug_renderer_info`),b=c.domElement,{luce:x,accesi:S}=t(c),C=v.getError(),w=b.getBoundingClientRect(),T=getComputedStyle(b);C&&r.push(`GL `+C);let E=a.find(([t])=>l<t)[1],D=i[E]||={luce:0,fps:999};D.luce=Math.max(D.luce,x),D.fps=Math.min(D.fps,Math.round(1/s)),n.textContent=`versione 5 · istante ${l.toFixed(2)} · ƒ/${u.toFixed(2)}
+punti accesi ${S} su 81 · luce massima ${x}
+scheda ${y?v.getParameter(y.UNMASKED_RENDERER_WEBGL):`?`}
+tela ${b.width}x${b.height}, pagina ${d}x${f}, schermo x${devicePixelRatio}
+riquadro ${w.x|0},${w.y|0} ${w.width|0}x${w.height|0} · ${T.display} ${T.visibility} ${T.opacity} · unica ${document.querySelectorAll(`canvas`).length}
+fotogrammi ${(1/s).toFixed(0)} al secondo · scala ${p.toFixed(2)} x ${m}
+interrotta ${v.isContextLost()} · ripartenze ${e()}${h?` (leggera)`:``}
+errori ${r.slice(-3).join(` | `)||`nessuno`}
+scene viste, luce/fotogrammi minimi:
+${Object.entries(i).map(([t,e])=>`${t} ${e.luce}/${e.fps}`).join(` · `)}`}}export{e as creaDiagnosi};

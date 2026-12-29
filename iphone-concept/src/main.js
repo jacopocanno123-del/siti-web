@@ -102,14 +102,29 @@ vista('dorso'); dipingi();
 // --- film: altezza, ancore e valore del diaframma ---
 radice.style.setProperty('--film', PASSO * DURATA * 100 + 100 + 'svh');
 $$('.ancora').forEach((a) => { a.style.top = PASSO * a.dataset.istante * 100 + 'svh'; });
-let fDetto = '';
+let fDetto = '', fAcceso = null;
+// mentre si scorre resta sempre acceso il valore più vicino, e la pillola scivola da uno all'altro
+function pillola() {
+  const g = $('[data-gruppo=f]'), l = g.querySelector('input:checked')?.closest('label'); if (!l?.offsetWidth) return;
+  g.style.setProperty('--x', l.offsetLeft + 'px'); g.style.setProperty('--w', l.offsetWidth + 'px');
+}
+function accendi(f) {
+  const lontano = (i) => Math.abs(Math.log(i.value / f)), vicino = [...$$('[data-gruppo=f] input')].reduce((a, b) => (lontano(b) < lontano(a) ? b : a));
+  if (vicino === fAcceso && vicino.checked) return; fAcceso = vicino; vicino.checked = true; pillola();
+}
+addEventListener('resize', pillola); document.fonts?.ready.then(pillola); $('[data-gruppo=f]').addEventListener('change', pillola);
 const diaframma = (f, scorre) => {
-  if (f === null) return; const t = (Math.round(f * 100) / 100).toFixed(f > 1.75 ? 1 : 2), v = f < 1.55 ? '1.48' : t; if (v === fDetto) return; fDetto = v;
-  $('[data-f]').textContent = 'ƒ/' + v; if (scorre) for (const i of $$('[data-gruppo=f] input')) i.checked = Math.abs(i.value - f) < 0.06;
+  if (f === null) return; if (scorre) accendi(f); const t = (Math.round(f * 100) / 100).toFixed(f > 1.75 ? 1 : 2), v = f < 1.55 ? '1.48' : t; if (v === fDetto) return; fDetto = v;
+  $('[data-f]').textContent = 'ƒ/' + v;
 };
 
 // --- il 3D arriva dopo il testo; se manca, restano le immagini ---
-const senza3d = () => radice.classList.add('senza3d');
+// dove il 3D non può partire ogni passaggio del film diventa un'immagine della stessa scena
+const SCENE = { 1.05: 'obiettivo', 3.6: 'aperto', 5.1: 'nitido', 7.15: 'chip', 9: 'strati', 11.1: 'colori' };
+const senza3d = () => {
+  if (radice.classList.contains('senza3d')) return; radice.classList.add('senza3d');
+  for (const b of $$('.battuta')) { const n = SCENE[b.dataset.da]; if (!n) continue; const i = new Image(980, 957), f = `scene/${n}.webp`; i.className = 'scena'; i.alt = ''; i.src = globalThis.__risorse?.[f] || import.meta.env.BASE_URL + f; b.prepend(i); }
+};
 let ripartenze = 0, diagnosi = null;
 if (new URLSearchParams(location.search).has('diagnosi')) import('./diagnosi.js').then((m) => { diagnosi = m.creaDiagnosi(() => ripartenze); }).finally(() => parti()); else queueMicrotask(() => parti());
 const parti = async () => {
@@ -126,6 +141,6 @@ function guasto(motivo) {
 // la pagina senza film è più corta: chi stava leggendo resta sulla stessa frase
 function arrenditi() {
   const vista = (e) => getComputedStyle(e).visibility !== 'hidden', lontano = (e) => Math.abs(e.getBoundingClientRect().top - innerHeight * 0.4);
-  const c = scrollY > 0 && [...$$('.battuta'), ...$$('main > section:not(.film)')].filter(vista).sort((a, b) => lontano(a) - lontano(b))[0];
+  const c = scrollY > 0 && [...$$('.battuta:not(.mirino)'), ...$$('main > section:not(.film)')].filter(vista).sort((a, b) => lontano(a) - lontano(b))[0];
   senza3d(); if (c) c.scrollIntoView({ block: 'center' });
 }
