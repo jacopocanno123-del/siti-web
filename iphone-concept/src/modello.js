@@ -51,7 +51,7 @@ export async function creaMateriali(finitura, renderer, ambiente) {
       m.onBeforeCompile = (sh) => { sh.uniforms.uAcceso = u; sh.fragmentShader = 'uniform float uAcceso;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float fronte = uAcceso * 1.5 - vEmissiveMapUv.y; totalEmissiveRadiance *= smoothstep(0.0, 0.45, fronte) + 2.2 * exp(-pow(fronte * 9.0, 2.0)) * step(0.001, uAcceso);'); };
       m.emissiveIntensity = 0.92;
     }
-    if (n === LAMELLA) { m.color.setScalar(5); k *= 1.35; }
+    if (n === LAMELLA) { m.color.setScalar(5); k *= 1.35; m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n reflectedLight.directDiffuse = vec3(0.0); reflectedLight.directSpecular = vec3(0.0);'); }; } // solo riflessi dello studio: la luce diretta cancellerebbe i bordi delle lamelle
     m.userData.k = k;
   }));
   return mat;

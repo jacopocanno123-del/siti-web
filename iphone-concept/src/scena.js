@@ -9,6 +9,7 @@ import { DURATA, SOSTE } from './tempi.js';
 
 const PI = Math.PI, FOV = 24, TAN = Math.tan((FOV / 2) * PI / 180), COLORI = ['borgogna', 'ghiacciaio', 'argento', 'nero'];
 const VISTE = { dorso: [0.12, PI + 0.5, 0], fronte: [0.04, -0.34, 0], lato: [0.1, PI / 2 + 0.16, 0] };
+const CHIAVE = { borgogna: 2.6, ghiacciaio: 0.6, argento: 0.35, nero: 2.8 }; // intensità della luce principale per finitura
 const LAMA = -7.9, FORO = 2.95; // piano delle lamelle e raggio del foro a ƒ/1.48, in millimetri
 const lim = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), tra = (x, a, b) => { const t = lim((x - a) / (b - a)); return t * t * t * (t * (t * 6 - 15) + 10); }, mix = (a, b, t) => a + (b - a) * t;
 // valore a un certo istante: tra una chiave e l'altra il movimento parte e si ferma morbido
@@ -34,10 +35,17 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
   const materiali = {}, telefoni = {};
   const prendi = (t, c) => telefoni[t + c] ||= (async () => {
     const m = await (materiali[c] ||= creaMateriali(c, r, ambiente)), g = await caricaTelefono(t, m);
-    g.visible = false; scena.add(g); g.userData.diaframma(1.48); return (telefoni[t + c] = g);
+    g.visible = false; scena.add(g); g.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = !o.material.transparent; }); g.userData.diaframma(1.48); return (telefoni[t + c] = g);
   })();
   const c_e = (t, c) => (telefoni[t + c]?.isObject3D ? telefoni[t + c] : null);
   const luce = (g, k, giro) => { for (const n in g.userData.mat) { const m = g.userData.mat[n]; m.envMapIntensity = m.userData.k * k; m.envMapRotation.y = giro; } };
+
+  // luce principale da studio, ferma rispetto alla macchina da presa: dà volume al blocco fotocamere e un'ombra vera sotto gli obiettivi.
+  // Si regola l'intensità e non si spegne: accendere o spegnere una luce farebbe ricompilare i materiali a metà film.
+  const chiave = new THREE.DirectionalLight('#fff4ea', 0); chiave.position.set(-150, 210, 230); scena.add(chiave, chiave.target);
+  const ombre = !debole && !leggero; r.shadowMap.enabled = ombre; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
+  if (ombre) { chiave.castShadow = true; const o = chiave.shadow; o.mapSize.setScalar(stretto.matches ? 1024 : 2048); o.radius = 5; o.bias = -0.0006; o.normalBias = 0.12; Object.assign(o.camera, { left: -95, right: 95, top: 95, bottom: -95, near: 40, far: 700 }); }
+  const illumina = (k, ombra) => { chiave.intensity = k; if (ombre) { chiave.shadow.intensity = ombra; if (ombra > 0.01) r.shadowMap.needsUpdate = true; } };
 
   // --- scenografia del film ---
   prendi('pro', stato.finitura).catch(() => {}); // il telefono si scarica mentre si preparano le lettere
@@ -103,7 +111,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
       const q = quat([0.05 + punta.vy * 0.05, PI + (alto ? 0.34 : 0.4 - s * 0.05) + punta.vx * 0.12 + (1 - entra) * 0.9 - peso[n] * 0.06, 0]);
       if (mio) { const p = new THREE.Vector3().copy(v.foco).negate().applyQuaternion(v.q), k = inFila * (1 - via); pos.lerpVectors(p, pos, k); q.slerpQuaternions(v.q, q, k); }
       g.position.copy(pos); g.quaternion.copy(q); u.fronte.position.z = 0; u.dorso.position.z = 0;
-      let k = mio ? 1 : entra * (1 - esce) * 0.92; if (T < 1.5) k *= tra(L, 0.02, 0.9) * 0.98; luce(g, k * buio * sfuma, T < 3 ? giro + tra(T, 0, 1.35) * 0.5 : T > 10.4 ? mix(-0.5, 0, tra(T, 10.8, DURATA)) + punta.vx * 0.15 : 0); u.mat.KSynYqGGNGMUJti.userData.acceso.value = mio ? tra(T, 8.9, 9.6) : 0;
+      let k = mio ? 1 : entra * (1 - esce) * 0.92; if (T < 1.5) k *= tra(L, 0.02, 0.9) * 0.98; luce(g, k * buio * sfuma, T < 3.41 ? giro - tra(T, 0, 1.35) * 1.3 : T > 10.4 ? mix(-0.5, 0, tra(T, 10.8, DURATA)) + punta.vx * 0.15 : 0); u.mat.KSynYqGGNGMUJti.userData.acceso.value = mio ? tra(T, 8.9, 9.6) : 0;
       if (mio) u.diaframma(Math.min(f, 4));
     }
     tappo.visible = T > 2 && T < 3.41; if (tappo.visible) { const p = principale; tappo.position.set(p.userData.asse[0], p.userData.asse[1], LAMA + 0.75).applyQuaternion(p.quaternion).add(p.position); tappo.quaternion.copy(p.quaternion); }
@@ -119,6 +127,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
       const acceso = chip * (1 - tra(T, 8.2, 9.2) * 0.72); interno.acceso.value = acceso * 0.95; interno.faccia.emissiveIntensity = acceso * 0.75;
       scena.updateMatrixWorld(); etichette(tra(T, 9.05, 9.4) * (1 - tra(T, 9.95, 10.2)), k, alto, v);
     } else etichette(0);
+    { const vicino = 1 - tra(T, 2.6, 3.35), inRiga = tra(T, 10.5, 11.2) * sfuma; illumina(CHIAVE[stato.finitura] * vicino * 1.3 * tra(T, 0.02, 1.1) + inRiga * 0.6, vicino * 0.85); }
     inquadra(v);
     if (lettere.visible) {
       const z = -150, mmz = v.mm * (camera.position.z - z) / camera.position.z, largo = mmz * (W / H), dim = alto ? largo * 1.02 : Math.min(largo * 0.78, mmz * (H < 560 ? 1.1 : W / H >= 1.75 ? 1.22 : Math.min(1.45, 6 * (0.442 - 175 / H)))), u = lettere.userData;
@@ -169,7 +178,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
     const g = c_e(taglia, mostrato) || c_e(taglia, stato.finitura); if (!g) return; nascondi();
     g.visible = true; g.quaternion.copy(v.q).multiply(q0.setFromEuler(eu.set(0, spin < 1 ? 2 * PI * tra(spin, 0, 1) : 0, 0))); g.position.copy(v.foco).negate().applyQuaternion(g.quaternion); g.scale.setScalar(1 - spinta);
     const u = g.userData; u.fronte.position.z = u.dorso.position.z = 0; luce(g, chiaro, 0); u.mat.KSynYqGGNGMUJti.userData.acceso.value = acceso; u.diaframma(1.48);
-    inquadra(v); r.setScissor(...taglio); r.render(scena, camera); g.visible = false;
+    illumina(0, 0); inquadra(v); r.setScissor(...taglio); r.render(scena, camera); g.visible = false;
   }
   function ammorbidisci(p, v, dt) {
     if (!p.vivo || ridotto.matches) { p.vivo = { q: v.q.clone(), foco: v.foco.clone(), mm: v.mm }; return v; }

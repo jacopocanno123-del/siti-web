@@ -27,3 +27,7 @@
 
 ## Da decidere
 - Pubblicazione: contiene modello e logo di Apple. Serve una scelta esplicita.
+
+## Resa fotografica (29/12/2026)
+- Prove con Higgsfield (Nano Banana Pro) partendo dai fotogrammi del sito: luce ottima, ma il prodotto cambia (flash e sensore in più, lamelle moltiplicate). Usate solo come guida per la luce, nessuna immagine generata è nel sito.
+- Nel film il modello originale ha una luce principale con ombre (spente sulle schede grafiche deboli) e lo studio ruota di 1,3 radianti fino alla scena degli obiettivi.
