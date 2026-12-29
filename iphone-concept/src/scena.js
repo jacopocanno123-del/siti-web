@@ -61,7 +61,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
   let T = 0, saluto = ridotto.matches ? 1 : 0, tempo = 0, f = 1.48; const peso = { borgogna: 0, ghiacciaio: 0, argento: 0, nero: 0 };
   function vistaFilm(T, R) {
     const asp = W / H, alto = asp < 0.8, bassa = H < 560 ? 1.3 : 1, u = c_e('pro', stato.finitura)?.userData, A = u ? [u.asse[0], u.asse[1], LAMA] : [0, 0, LAMA], C = [CHIP[0], CHIP[1], CHIP[2] + 0.4];
-    const g = 1 - tra(T, 0.05, 0.9), eroe = alto ? 150 / 0.84 / asp : Math.max(150 / 0.55 / asp, 150) * bassa, scoppio = alto ? 284 : Math.max(246, 345 / asp, 88 * R.h / Math.max(60, 0.55 * R.h - 150)), spazio = Math.max(80, cimaColori - 80), fila = Math.max(alto ? 165 / 0.94 / asp : Math.max(244, 370 / asp), R.h * (alto ? 180 : 162) / spazio), yFila = (66 + spazio / 2) / R.h; // la fila sta sempre tra la barra e il titolo
+    const g = 1 - tra(T, 0.05, 0.9), eroe = alto ? 150 / 0.84 / asp : Math.max(150 / 0.55 / asp, 150) * bassa, scoppio = alto ? 284 : Math.max(246, 345 / asp, 88 * R.h / Math.max(60, 0.55 * R.h - 150)), spazio = Math.max(80, cimaColori - 80), fila = Math.max(alto ? 218 / 0.94 / asp : Math.max(244, 370 / asp), R.h * (alto ? 180 : 162) / spazio), yFila = (66 + spazio / 2) / R.h; // la fila sta sempre tra la barra e il titolo
     const rot = chiavi(T, [[0, [alto ? -1.12 : -1.2, PI + FILM.gira[0] * g, PI / 2]], [1.35, [0.16, PI + 0.42, 0.1]], [2.4, [0, PI, 0]], [3.4, [0, PI, 0]], [3.41, [0, 0, 0]], [7.3, [0, 0, 0]], [8.2, [-0.5, 0.32, 0.12]], [9.3, alto ? [-0.98, 0.42, 0.2] : [0.16, 0.92, 0]], [10, alto ? [-0.94, 0.52, 0.2] : [0.18, 0.8, 0]], [11, [0.06, PI + 0.36, 0]], [DURATA, VISTE.dorso]]);
     const foco = chiavi(T, [[0, [0, 0, 0]], [1.35, A], [3.4, A], [3.41, C], [8.2, C], [9.3, alto ? [0, 4, 20] : [0, 0, 22]], [10, alto ? [0, 4, 20] : [0, 0, 22]], [11, [0, 0, 0]]]);
     const mm = Math.exp(chiavi(T, [[0, Math.log(eroe)], [1.35, Math.log(alto ? 118 : 72)], [2.4, Math.log(alto ? 26 : 17)], [3.4, Math.log(alto ? 4.2 : 2.6)], [3.41, Math.log(62)], [7.3, Math.log(alto ? 80 : 62)], [8.2, Math.log(alto ? 74 : 48)], [9.3, Math.log(scoppio)], [10, Math.log(scoppio * 0.97)], [11, Math.log(fila)], [12.5, Math.log(fila)], [DURATA, Math.log(Math.max(196, 98 / asp))]]));
@@ -98,8 +98,8 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
       const g = c_e('pro', n), mio = n === stato.finitura; peso[n] = mix(peso[n], mio ? 1 : 0, ridotto.matches ? 1 : 1 - Math.exp(-7 * dt)); if (!g) continue;
       if (!mio && (T < 10.8 || via > 0.98)) continue; if (mio && dentroFilm) continue;
       g.visible = true; const i = COLORI.indexOf(n), s = i - 1.5, u = g.userData;
-      const passo = alto ? 31 : 74, entra = mio ? 1 : tra(T, 10.8 + i * 0.07, 11.35 + i * 0.07), esce = mio ? 0 : via;
-      const pos = v3.set(s * passo * (1 + (1 - entra) * 0.5), (alto ? s * -7 : 0) + peso[n] * (alto ? 7 : 5), (alto ? i * -16 : -Math.abs(s) * 14) + peso[n] * (alto ? 26 : 26) - (1 - entra) * 260 - esce * 320).clone();
+      const passo = alto ? 45 : 74, entra = mio ? 1 : tra(T, 10.8 + i * 0.07, 11.35 + i * 0.07), esce = mio ? 0 : via;
+      const pos = v3.set(s * passo * (1 + (1 - entra) * 0.5), (alto ? s * -7 : 0) + peso[n] * (alto ? 8 : 5), (alto ? i * 12 : -Math.abs(s) * 14) + peso[n] * (alto ? 0 : 26) - (1 - entra) * 260 - esce * 320).clone();
       const q = quat([0.05 + punta.vy * 0.05, PI + (alto ? 0.34 : 0.4 - s * 0.05) + punta.vx * 0.12 + (1 - entra) * 0.9 - peso[n] * 0.06, 0]);
       if (mio) { const p = new THREE.Vector3().copy(v.foco).negate().applyQuaternion(v.q), k = inFila * (1 - via); pos.lerpVectors(p, pos, k); q.slerpQuaternions(v.q, q, k); }
       g.position.copy(pos); g.quaternion.copy(q); u.fronte.position.z = 0; u.dorso.position.z = 0;
@@ -166,7 +166,7 @@ export async function avviaScena(tela, stato, { pronto, diaframma, guasto, legge
   }
   let spin = 1, mostrato = null, spinta = 0;
   function disegna(v, taglio, taglia, acceso, chiaro = 1) {
-    const g = c_e(taglia, mostrato) || c_e(taglia, stato.finitura); if (!g) return;
+    const g = c_e(taglia, mostrato) || c_e(taglia, stato.finitura); if (!g) return; nascondi();
     g.visible = true; g.quaternion.copy(v.q).multiply(q0.setFromEuler(eu.set(0, spin < 1 ? 2 * PI * tra(spin, 0, 1) : 0, 0))); g.position.copy(v.foco).negate().applyQuaternion(g.quaternion); g.scale.setScalar(1 - spinta);
     const u = g.userData; u.fronte.position.z = u.dorso.position.z = 0; luce(g, chiaro, 0); u.mat.KSynYqGGNGMUJti.userData.acceso.value = acceso; u.diaframma(1.48);
     inquadra(v); r.setScissor(...taglio); r.render(scena, camera); g.visible = false;
