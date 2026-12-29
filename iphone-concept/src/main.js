@@ -95,7 +95,14 @@ usati.addEventListener('input', consiglia); consiglia();
 $('[data-applica]').addEventListener('click', () => { stato.memoria = consigliata; dipingi('memoria'); });
 
 // --- link e demo ---
+const incorniciato = window.self !== window.top; // in un riquadro il link con la configurazione non arriva: si copia il testo
+if (incorniciato) scrivi('[data-copia]', 'Copia questa configurazione');
 $('[data-copia]').addEventListener('click', async () => {
+  if (incorniciato) {
+    const testo = `${$('.riga').textContent.trim()}: ${$('.totale strong').textContent}`;
+    try { await navigator.clipboard.writeText(testo); scrivi('[data-stato]', 'Configurazione copiata.'); } catch { scrivi('[data-stato]', testo); }
+    return;
+  }
   const u = new URL(location.href); u.hash = 'componi'; u.search = new URLSearchParams(scelta());
   try { await navigator.clipboard.writeText(u.href); scrivi('[data-stato]', 'Link copiato: chi lo apre trova la tua stessa configurazione.'); } catch { scrivi('[data-stato]', u.href); }
 });
