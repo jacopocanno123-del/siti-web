@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>iPhone 18 Pro, concept di pagina d'acquisto in 3D</title>
-<meta name="claude:search" content="Concept non ufficiale di pagina d'acquisto per iPhone 18 Pro con telefono 3D interattivo. Si gira il telefono, si cambia colore, si apre il diaframma, lo si vede a grandezza naturale e si sceglie modello, memoria e protezione con il totale sempre visibile. Pagina nera nel racconto e chiara nel configuratore. L'acquisto è una demo.">
+<meta name="claude:search" content="Concept non ufficiale di pagina d'acquisto per iPhone 18 Pro con telefono 3D interattivo. Scorrendo si entra nell'obiettivo, si vola in una città notturna, si apre il telefono strato per strato e si sceglie il colore; poi lo si vede a grandezza naturale e si sceglie modello, memoria e protezione con il totale sempre visibile. Pagina nera nel racconto e chiara nel configuratore. L'acquisto è una demo.">
 <meta name="description" content="Concept non ufficiale: una sola pagina per girare, misurare, configurare e comprare un telefono in 3D.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#000000">
@@ -17,7 +17,7 @@
   <a class="nome" href="#inizio">iPhone 18 Pro</a>
   <p class="avviso">Concept non ufficiale</p>
   <nav aria-label="Sezioni">
-    <a href="#fotocamera">Fotocamera</a><a href="#batteria">Batteria</a><a href="#misura">Misura</a>
+    <a href="#fotocamera">Fotocamera</a><a href="#chip">Chip</a><a href="#colori">Colori</a><a href="#batteria">Batteria</a><a href="#misura">Misura</a>
   </nav>
   <a class="azione compra" href="#componi"><span class="compra-testo">Acquista</span> <span class="compra-prezzo" data-prezzo></span></a>
 </header>
@@ -25,28 +25,51 @@
 <canvas id="tela" aria-hidden="true"></canvas>
 
 <main>
-  <section class="apertura" id="inizio">
-    <h1>iPhone 18 Pro</h1>
-    <p class="promessa">Giralo. Misuralo. È già tuo.</p>
-    <div class="palco" data-posa="apertura" data-gira></div>
-    <div class="piede">
-      <fieldset class="colori" data-gruppo="finitura"><legend><output data-nome-colore>Borgogna</output></legend><div class="pastiglie"></div></fieldset>
-      <p class="invito"><a class="azione grande" href="#componi">Acquista</a> <span>Da € 1.489 o € 62,04 al mese per 24 mesi</span></p>
-    </div>
-  </section>
-
-  <section class="capitolo" id="fotocamera">
-    <div class="palco pieno" data-posa="fotocamera"></div>
-    <div class="testo">
-      <h2>Apri il diaframma. Guarda cosa cambia.</h2>
-      <p>La fotocamera principale da 48MP ha sei lamelle che si muovono davvero. Tocca un valore: si chiudono sul telefono e nella foto qui sotto.</p>
-      <fieldset class="segmenti" data-gruppo="f"><legend class="nascosto">Apertura del diaframma</legend></fieldset>
-      <figure class="foto">
-        <canvas id="foto" width="1200" height="720" role="img" aria-label="Simulazione: una targa stradale a fuoco davanti alle luci sfocate di una città"></canvas>
-        <figcaption><strong data-f-titolo></strong> <span data-f-testo></span></figcaption>
-      </figure>
-      <dl class="luce"><div><dt>Luce che entra rispetto a ƒ/1.48</dt><dd><span class="barra"><i data-f-barra></i></span><b data-f-luce></b></dd></div></dl>
-      <p class="nota">Foto simulata da noi: sfocatura e luce seguono il rapporto tra i valori ƒ, a parità di tempo di scatto.</p>
+  <section class="film" id="inizio" aria-label="Il telefono, da fuori a dentro">
+    <span class="ancora" id="fotocamera" data-istante="1.7"></span><span class="ancora" id="chip" data-istante="7.8"></span><span class="ancora" id="colori" data-istante="11.8"></span>
+    <div class="palco" data-posa="film" data-gira>
+      <div class="battuta testa" data-da="0" data-a="0.8">
+        <h1>iPhone 18 Pro</h1>
+        <p class="promessa">Entraci dentro.</p>
+      </div>
+      <div class="battuta piede" data-da="0" data-a="0.8">
+        <p class="invito"><a class="azione grande" href="#componi">Acquista</a> <span>Da € 1.489 o € 62,04 al mese per 24 mesi</span></p>
+        <p class="scorri" aria-hidden="true">Scorri</p>
+      </div>
+      <div class="battuta sinistra" data-da="1.05" data-a="2.15">
+        <h2>Sei lamelle che si muovono davvero.</h2>
+        <p>La fotocamera principale da 48MP apre e chiude il diaframma, da ƒ/1.48 a ƒ/4.0. Continua a scorrere: ci passi attraverso.</p>
+      </div>
+      <div class="battuta basso" data-da="3.6" data-a="5.05">
+        <h2>Tutto aperto. La notte si scioglie.</h2>
+        <p>A ƒ/1.48 entra tutta la luce e lo sfondo diventa colore.</p>
+      </div>
+      <div class="battuta basso" data-da="5.1" data-a="6.4">
+        <h2>Chiudi. E ogni finestra torna al suo posto.</h2>
+        <p>A ƒ/4.0 entra il 14% della luce, ma tutto è a fuoco.</p>
+      </div>
+      <div class="battuta mirino" data-da="3.55" data-a="6.45">
+        <output class="valore" data-f>ƒ/1.48</output>
+        <fieldset class="segmenti" data-gruppo="f"><legend class="nascosto">Prova il diaframma</legend></fieldset>
+        <p class="nota">Città simulata da noi</p>
+      </div>
+      <div class="battuta basso" data-da="7.15" data-a="8.4">
+        <h2>Tutta quella luce finisce qui.</h2>
+        <p>A20 Pro. È il chip che trasforma ogni scatto in una foto.</p>
+      </div>
+      <div class="battuta sinistra strati" data-da="9" data-a="10.25">
+        <h2>Strato per strato.</h2>
+        <p>La camera di vapore porta il calore lontano dal chip e lo distribuisce nella scocca di alluminio.</p>
+        <p class="nota">Interno illustrativo, disegnato da noi. Vetro, scocca e dorso vengono dal modello di Apple.</p>
+      </div>
+      <p class="segno" data-strato="dorso" data-lato="d"><span>Ceramic Shield</span></p>
+      <p class="segno alto" data-strato="corpo" data-lato="s"><span>Alluminio, un pezzo solo</span></p>
+      <p class="segno alto" data-strato="vapore" data-lato="d"><span>Camera di vapore</span></p>
+      <p class="segno" data-strato="fronte" data-lato="s"><span>Ceramic Shield 2</span></p>
+      <div class="battuta basso scelta" data-da="11.1" data-a="12.5">
+        <h2>Quattro colori. Uno è il tuo.</h2>
+        <fieldset class="colori" data-gruppo="finitura"><legend><output data-nome-colore>Borgogna</output></legend><div class="pastiglie"></div></fieldset>
+      </div>
     </div>
   </section>
 
@@ -148,7 +171,7 @@
 
 <footer>
   <p><strong>Concept di restyling non ufficiale.</strong> Non è un sito di Apple e non è affiliato, sponsorizzato o approvato da Apple Inc. Qui non si vende nulla e nessun dato viene raccolto. iPhone, Ceramic Shield, AppleCare e A20 Pro sono marchi di Apple Inc.</p>
-  <p>Prezzi e caratteristiche letti su apple.com/it il 29 dicembre 2026: possono cambiare. Il modello 3D e gli sfondi del telefono derivano dal modello per la realtà aumentata pubblicato da Apple e restano di Apple Inc. Sito, regia 3D e foto simulata sono nostri.</p>
+  <p>Prezzi e caratteristiche letti su apple.com/it il 29 dicembre 2026: possono cambiare. Il modello 3D e gli sfondi del telefono derivano dal modello per la realtà aumentata pubblicato da Apple e restano di Apple Inc. Sito, regia 3D, città notturna e componenti interni sono nostri: l'interno è un'illustrazione, non la disposizione reale dei pezzi.</p>
 </footer>
 
 <dialog id="demo" aria-labelledby="demo-titolo">

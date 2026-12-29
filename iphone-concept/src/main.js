@@ -1,10 +1,10 @@
 import './stile.css';
-import { PREZZI, CURA, TAGLIE, NOMI, PASTIGLIE, DIAFRAMMI, memoria, euro } from './dati.js';
-import { scattaFoto } from './foto.js';
+import { PREZZI, CURA, TAGLIE, NOMI, PASTIGLIE, memoria, euro } from './dati.js';
+import { PASSO, DURATA } from './tempi.js';
 
 const $ = (s, d = document) => d.querySelector(s), $$ = (s, d = document) => [...d.querySelectorAll(s)];
 const radice = document.documentElement, CHIAVE = 'concept-iphone';
-const stato = { taglia: 'pro', finitura: 'borgogna', memoria: 256, cura: 'no', paga: 'intero', f: 1.48, vista: 'dorso', scala: 3.78 };
+const stato = { taglia: 'pro', finitura: 'borgogna', memoria: 256, cura: 'no', paga: 'intero', fMano: null, vista: 'dorso', scala: 3.78 };
 let scena = null;
 
 // --- configurazione da link o da visita precedente ---
@@ -35,7 +35,8 @@ for (const g of $$('[data-gruppo]')) {
   if (k === 'paga') { const d = document.createElement('div'); d.className = 'giro'; d.append(radio(g, 'intero', 'Prezzo intero'), radio(g, 'rate', '24 rate a tasso zero')); metti(d); }
   g.addEventListener('change', (e) => {
     if (e.target.type !== 'radio') return;
-    const v = e.target.value; stato[k] = k === 'memoria' || k === 'f' ? +v : v;
+    const v = e.target.value; if (k === 'f') { stato.fMano = +v; return; }
+    stato[k] = k === 'memoria' ? +v : v;
     if (g.closest('.pannello')) { if (k === 'finitura') vista('dorso'); if (k === 'taglia' || k === 'memoria') vista('fronte'); }
     dipingi(k);
   });
@@ -44,18 +45,10 @@ function vista(v) { stato.vista = v; $$('[data-vista]').forEach((b) => b.setAttr
 $$('[data-vista]').forEach((b) => b.addEventListener('click', () => { vista(b.dataset.vista); scena?.aggiorna(); }));
 
 const scrivi = (sel, t) => $$(sel).forEach((e) => { if (e.textContent !== t) e.textContent = t; });
-let fMostrato = null;
-function animaFoto(f) {
-  const tela = $('#foto'); cancelAnimationFrame(animaFoto.id);
-  if (fMostrato === null || matchMedia('(prefers-reduced-motion:reduce)').matches) { fMostrato = f; return scattaFoto(tela, f); }
-  const passo = () => { fMostrato += (f - fMostrato) * 0.2; if (Math.abs(f - fMostrato) < 0.01) fMostrato = f; scattaFoto(tela, fMostrato); if (fMostrato !== f) animaFoto.id = requestAnimationFrame(passo); };
-  passo();
-}
-
 function dipingi(cosa) {
   const { taglia, finitura, memoria: gb, cura } = stato, listino = PREZZI[taglia], base = listino[gb], t = TAGLIE[taglia];
   radice.dataset.finitura = finitura; radice.dataset.taglia = taglia;
-  for (const g of $$('[data-gruppo]')) { const k = g.dataset.gruppo, v = k === 'f' ? (stato.f === 4 ? '4.0' : String(stato.f)) : String(stato[k]); for (const i of $$('input', g)) i.checked = i.value === v; }
+  for (const g of $$('[data-gruppo]')) { const k = g.dataset.gruppo; if (k === 'f') continue; const v = String(stato[k]); for (const i of $$('input', g)) i.checked = i.value === v; }
   scrivi('[data-nome-colore]', NOMI[finitura]);
   for (const x in TAGLIE) scrivi(`[data-p-taglia=${x}]`, mostra(PREZZI[x][gb]));
   for (const m in listino) scrivi(`[data-p-memoria="${m}"]`, mostra(listino[m]));
@@ -68,10 +61,6 @@ function dipingi(cosa) {
   scrivi('[data-ore]', String(t.ore));
   const largo = (taglia === 'pro' ? 71.9 : 78) * stato.scala > innerWidth;
   scrivi('[data-ingombro]', (largo ? 'Il tuo schermo è più stretto del telefono: qui ne vedi la parte alta, in scala reale. ' : '') + (taglia === 'pro' ? 'iPhone 18 Pro: 150,0 × 71,9 × 8,75 mm, 211 g.' : 'iPhone 18 Pro Max: 163,4 × 78,0 × 8,75 mm, 249 g. Sono 6 mm in più di larghezza e 38 g in più in tasca.'));
-  if (!cosa || cosa === 'f') {
-    const f = stato.f, [a, b] = DIAFRAMMI[f === 4 ? '4.0' : f], l = (1.48 / f) ** 2;
-    scrivi('[data-f-titolo]', a); scrivi('[data-f-testo]', b); scrivi('[data-f-luce]', Math.round(l * 100) + '%'); $('[data-f-barra]').style.transform = `scaleX(${l})`; animaFoto(f);
-  }
   if (!cosa || cosa === 'finitura') { radice.style.setProperty('--render', `url(${globalThis.__risorse?.[`render/${finitura}.webp`] || new URL(`${import.meta.env.BASE_URL}render/${finitura}.webp`, location.href)})`); }
   if (cosa) try { localStorage.setItem(CHIAVE, JSON.stringify(scelta())); } catch { /* ignora */ }
   scena?.aggiorna();
@@ -109,14 +98,21 @@ $('[data-copia]').addEventListener('click', async () => {
 $('.pannello').addEventListener('submit', (e) => { e.preventDefault(); $('#demo').showModal(); });
 
 vista('dorso'); dipingi();
-document.fonts.load('640 40px "Inter Variable"').then(() => scattaFoto($('#foto'), fMostrato)).catch(() => {});
+// --- film: altezza, ancore e valore del diaframma ---
+radice.style.setProperty('--film', PASSO * DURATA * 100 + 100 + 'svh');
+$$('.ancora').forEach((a) => { a.style.top = PASSO * a.dataset.istante * 100 + 'svh'; });
+let fDetto = '';
+const diaframma = (f, scorre) => {
+  if (f === null) return; const t = (Math.round(f * 100) / 100).toFixed(f > 1.75 ? 1 : 2), v = f < 1.55 ? '1.48' : t; if (v === fDetto) return; fDetto = v;
+  $('[data-f]').textContent = 'ƒ/' + v; if (scorre) for (const i of $$('[data-gruppo=f] input')) i.checked = Math.abs(i.value - f) < 0.06;
+};
 
 // --- il 3D arriva dopo il testo; se manca, restano le immagini ---
 const senza3d = () => radice.classList.add('senza3d');
 const parti = async () => {
   try {
     const { avviaScena } = await import('./scena.js');
-    scena = await avviaScena($('#tela'), stato, () => { radice.dataset.pronto = ''; });
+    scena = await avviaScena($('#tela'), stato, { pronto: () => { radice.dataset.pronto = ''; }, diaframma });
   } catch (e) { console.warn('3D non disponibile:', e.message); senza3d(); }
 };
 requestAnimationFrame(() => setTimeout(parti, 0));

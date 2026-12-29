@@ -24,61 +24,56 @@ const LAMELLA = 'NZtZZWsItDhUsxA'; // schiarita di poco, perché il gesto si leg
 const TINTA = { borgogna: [1, 0.9, 0.87], ghiacciaio: [1.03, 1.04, 0.91], argento: [1, 1, 0.98], nero: [1, 1, 1] };
 const SCHERMO = 'KSynYqGGNGMUJti';
 
-export async function creaCatalogo(renderer) {
-  const dati = await (await fetch(via('materiali.json'))).json(), mat = {};
-  for (const n in dati.base) mat[n] = new THREE.MeshPhysicalMaterial({ name: n });
-
-  // Prepara i valori di una finitura; le texture arrivano prima, così il cambio è in un solo fotogramma.
-  async function valori(finitura) {
-    const v = dati.varianti[finitura], o = {};
-    await Promise.all(Object.keys(dati.base).map(async (n) => {
-      const d = { ...dati.base[n], ...(v[n] || {}) }, r = {}, img = (x, colore) => texture({ ...x, colore }, renderer);
-      const [col, emi, nor, occ, rou, met] = await Promise.all([d.diffuseColor?.t && img(d.diffuseColor, true), d.emissiveColor?.t && img(d.emissiveColor, true), d.normal && img(d.normal), d.occlusion && img(d.occlusion), d.roughness?.t && img(d.roughness), d.metallic?.t && img(d.metallic)]);
-      r.colore = col ? new THREE.Color(1, 1, 1) : new THREE.Color().fromArray(d.diffuseColor || [0.18, 0.18, 0.18]);
-      r.colore.multiply(new THREE.Color().setRGB(...TINTA[finitura]));
-      r.map = col || null; r.emissiveMap = emi || null; r.normalMap = nor || null; r.aoMap = occ || null; r.roughnessMap = rou || null; r.metalnessMap = met || null;
-      r.roughness = rou ? 1 : d.roughness ?? 0.5; r.metalness = met ? 1 : d.metallic ?? 0;
-      r.clearcoat = d.clearcoat || 0; r.clearcoatRoughness = d.clearcoatRoughness || 0; r.opacity = typeof d.opacity === 'number' ? d.opacity : 1;
-      o[n] = r;
-    }));
-    return o;
-  }
-  let richiesta = 0;
-  return {
-    mat,
-    async applica(finitura, subito) {
-      const io = ++richiesta, o = await valori(finitura); if (io !== richiesta) return null;
-      const passaggi = [];
-      for (const n in o) {
-        const { colore, ...r } = o[n], m = mat[n];
-        const nuovo = !!m.map !== !!r.map || !!m.emissiveMap !== !!r.emissiveMap || !!m.normalMap !== !!r.normalMap || !!m.aoMap !== !!r.aoMap || !!m.roughnessMap !== !!r.roughnessMap;
-        Object.assign(m, r); m.transparent = r.opacity < 1; m.depthWrite = r.opacity >= 1;
-        if (subito || r.map) m.color.copy(colore); else passaggi.push([m.color, colore]);
-        if (n === SCHERMO) { m.emissive.setRGB(1, 1, 1); m.emissiveIntensity = 0.92; m.clearcoat = 1; m.clearcoatRoughness = 0.04; m.envMapIntensity = 0.35; m.specularIntensity = 0; }
-        if (n === LAMELLA) { m.color.setScalar(7); m.envMapIntensity = 4; }
-        if (nuovo || subito) m.needsUpdate = true;
-      }
-      return passaggi;
-    },
-  };
+// Un'esposizione per finitura, come in studio
+export const LUCE = { borgogna: 1.15, ghiacciaio: 0.78, argento: 0.68, nero: 1.6 };
+let dati = null;
+export async function creaMateriali(finitura, renderer, ambiente) {
+  dati ||= await (await fetch(via('materiali.json'))).json();
+  const v = dati.varianti[finitura], mat = {};
+  await Promise.all(Object.keys(dati.base).map(async (n) => {
+    const d = { ...dati.base[n], ...(v[n] || {}) }, img = (x, colore) => (x?.t ? texture({ ...x, colore }, renderer) : null);
+    const [map, emissiveMap, normalMap, aoMap, roughnessMap, metalnessMap] = await Promise.all([img(d.diffuseColor, true), img(d.emissiveColor, true), img(d.normal), img(d.occlusion), img(d.roughness), img(d.metallic)]);
+    const m = mat[n] = new THREE.MeshPhysicalMaterial({ name: n, map, emissiveMap, normalMap, aoMap, roughnessMap, metalnessMap, envMap: ambiente,
+      roughness: roughnessMap ? 1 : d.roughness ?? 0.5, metalness: metalnessMap ? 1 : d.metallic ?? 0, clearcoat: d.clearcoat || 0, clearcoatRoughness: d.clearcoatRoughness || 0 });
+    if (!map) m.color.fromArray(d.diffuseColor || [0.18, 0.18, 0.18]);
+    m.color.multiply(new THREE.Color().setRGB(...TINTA[finitura]));
+    if (typeof d.opacity === 'number' && d.opacity < 1) { m.opacity = d.opacity; m.transparent = true; m.depthWrite = false; }
+    let k = LUCE[finitura];
+    if (n === SCHERMO) {
+      m.emissive.setRGB(1, 1, 1); m.emissiveIntensity = 0; m.clearcoat = 1; m.clearcoatRoughness = 0.04; m.specularIntensity = 0; k *= 0.35;
+      // l'accensione corre dal basso verso l'alto
+      const u = m.userData.acceso = { value: 0 };
+      m.onBeforeCompile = (sh) => { sh.uniforms.uAcceso = u; sh.fragmentShader = 'uniform float uAcceso;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float fronte = uAcceso * 1.5 - vEmissiveMapUv.y; totalEmissiveRadiance *= smoothstep(0.0, 0.45, fronte) + 2.2 * exp(-pow(fronte * 9.0, 2.0)) * step(0.001, uAcceso);'); };
+      m.emissiveIntensity = 0.92;
+    }
+    if (n === LAMELLA) { m.color.setScalar(5); k *= 1.35; }
+    m.userData.k = k;
+  }));
+  return mat;
 }
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-export async function caricaTelefono(taglia, catalogo) {
-  const g = (await loader.loadAsync(via(`${taglia}.glb`))).scene, asse = LENTE[taglia], lamelle = [];
+const gltf = {};
+export const FRONTE = ['KSynYqGGNGMUJti', 'bjwbzXNxYqKWocZ', 'xTzzeALhtKGEYmp', 'vHOOXzHCgZxAnwZ', 'DnIwCkKmEzIWdJQ', 'KxoFhEDBkxQgtjV'], DORSO = ['IxiedJEUxrDhLIX', 'WElbLmMkunjUugH', 'yPeTOPaiWwFMSdb'];
+export async function caricaTelefono(taglia, mat) {
+  gltf[taglia] ||= loader.loadAsync(via(`${taglia}.glb`));
+  const g = (await gltf[taglia]).scene.clone(true), asse = LENTE[taglia], lamelle = [];
   for (const o of [...g.children]) {
-    const doppio = o.material.side; o.material = catalogo.mat[o.material.name]; if (doppio === THREE.DoubleSide) o.material.side = THREE.DoubleSide;
+    const doppio = o.material.side; o.material = mat[o.material.name]; if (doppio === THREE.DoubleSide || o.name === 'vUgmkmbQjXTaqEc' || DORSO.includes(o.name)) o.material.side = THREE.DoubleSide;
     if (!o.name.startsWith('L_')) continue;
     // ogni lamella ruota attorno al suo punto più lontano dall'asse, come nel meccanismo vero
     o.updateMatrix(); const p = o.geometry.attributes.position, v = new THREE.Vector3(), lontano = new THREE.Vector3(); let max = -1;
     for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrix); const d = Math.hypot(v.x - asse[0], v.y - asse[1]); if (d > max) { max = d; lontano.copy(v); } }
     const perno = new THREE.Group(); perno.position.set(lontano.x, lontano.y, 0); o.position.sub(perno.position); perno.add(o); g.add(perno); lamelle.push(perno);
   }
+  // strati che si aprono: vetro e schermo davanti, ceramica dietro
+  const fronte = new THREE.Group(), dorso = new THREE.Group(); g.add(fronte, dorso);
+  for (const o of [...g.children]) if (FRONTE.includes(o.name)) fronte.add(o); else if (DORSO.includes(o.name)) dorso.add(o);
   // apotema del foro in funzione dell'angolo: serve a tarare le lamelle sui valori ƒ (diametro proporzionale a 1/ƒ)
   const l0 = lamelle[0], m0 = l0.children[0], punti = [], q = new THREE.Vector3(), pos = m0.geometry.attributes.position; m0.updateMatrix();
   for (let i = 0; i < pos.count; i++) { q.fromBufferAttribute(pos, i).applyMatrix4(m0.matrix); punti.push([q.x, q.y]); }
   const apotema = (a) => { const c = Math.cos(a), s = Math.sin(a); let r = 9; for (const [x, y] of punti) r = Math.min(r, Math.hypot(l0.position.x + c * x - s * y - asse[0], l0.position.y + s * x + c * y - asse[1])); return r; };
-  g.userData = { taglia, asse, apotema, angolo(a) { for (const l of lamelle) l.rotation.z = a; }, diaframma(f) { const R = APERTO * 1.48 / f; let lo = CHIUSO, hi = SPALANCATO; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; apotema(m) > R ? (hi = m) : (lo = m); } this.angolo((lo + hi) / 2); } };
+  g.userData = { taglia, asse, mat, fronte, dorso, apotema, angolo(a) { for (const l of lamelle) l.rotation.z = a; }, diaframma(f) { const R = APERTO * 1.48 / f; let lo = CHIUSO, hi = SPALANCATO; for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; apotema(m) > R ? (hi = m) : (lo = m); } this.angolo((lo + hi) / 2); } };
   return g;
 }
 

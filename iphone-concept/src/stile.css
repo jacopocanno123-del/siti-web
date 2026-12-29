@@ -41,20 +41,39 @@ main{position:relative;z-index:1}
 .palco[data-gira]{touch-action:pan-y;cursor:grab}
 .palco[data-gira]:active{cursor:grabbing}
 
-.apertura{position:relative;min-height:100svh;padding:calc(var(--testata) + 3.2svh) var(--lato) 1.8rem;display:grid;grid-template-rows:auto auto 1fr auto;justify-items:center;text-align:center}
-.apertura h1{font-size:clamp(3.25rem,7.4vw,6.75rem);letter-spacing:-.045em;line-height:1}
-.promessa{font-size:clamp(1.25rem,2vw,1.75rem);font-weight:500;color:var(--tenue);margin-top:.6rem}
-.apertura .palco{position:relative;top:0;justify-self:stretch;height:auto;min-height:17rem;margin:.6rem calc(var(--lato)*-1)}
-.apertura .piede{display:flex;flex-wrap:wrap;gap:1.2rem 3.5rem;justify-content:center;align-items:end}
-.apertura legend{width:100%;text-align:center;font-weight:500;font-size:.9375rem}
+/* il film: un palco fermo, le battute entrano ed escono con lo scorrimento */
+.film{position:relative;height:var(--film,1000svh)}
+.film .palco{top:0;height:100svh;overflow:clip}
+.ancora{position:absolute;scroll-margin:0}
+.battuta{position:absolute;z-index:2;pointer-events:none;will-change:opacity,translate}
+.battuta:not([data-da="0"]){opacity:0;visibility:hidden}
+.battuta :is(a,button,label,input){pointer-events:auto}
+.battuta h2{font-size:clamp(2.25rem,4.6vw,4.5rem);letter-spacing:-.035em;line-height:1.03}
+.battuta p{font-size:clamp(1.0625rem,1.35vw,1.3125rem);line-height:1.42}
+.battuta p.nota{font-size:.875rem}
+.testa{inset:calc(var(--testata) + 5svh) var(--lato) auto;text-align:center;display:grid;justify-items:center;gap:.35rem}
+.testa h1{font-size:clamp(2rem,3vw,2.9rem);letter-spacing:-.03em}
+.testa .promessa{color:var(--tenue);font-weight:500}
+.piede{inset:auto var(--lato) 4.5svh;display:grid;justify-items:center;gap:1.5rem}
 .invito{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.8rem 1.3rem;color:var(--tenue);max-width:none}
-#fotocamera{position:relative}
-#fotocamera::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#000 34%,#000000b8 46%,transparent 62%);mask-image:linear-gradient(transparent,#000 45svh)}
-#fotocamera .testo{position:relative}
+.battuta .scorri{font-size:.875rem;color:var(--tenue);display:grid;justify-items:center;gap:.5rem}
+.scorri::after{content:'';width:1px;height:2.4rem;background:linear-gradient(var(--testo),transparent);transform-origin:top}
+.sinistra{left:var(--lato);top:50%;transform:translateY(-50%);width:min(31rem,40vw);display:grid;gap:1.3rem}
+.basso{inset:auto var(--lato) 9svh;display:grid;gap:.9rem;justify-items:center;text-align:center}
+.basso h2{max-width:17em}
+.basso::before,.mirino::before{content:'';position:absolute;z-index:-1;inset:-9rem -20vw -14svh;background:linear-gradient(transparent,#00000090 45%,#000000d0);pointer-events:none}
+.mirino::before{inset:-6rem -10rem;background:radial-gradient(closest-side,#0009,transparent)}
+.mirino{top:calc(var(--testata) + 4svh);left:0;right:0;margin:auto;width:fit-content;display:grid;justify-items:center;gap:.7rem}
+.valore{font:600 clamp(2.5rem,4vw,3.75rem)/1 'SF Pro Display',-apple-system,BlinkMacSystemFont,'Inter Variable',sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.scelta legend{width:100%;text-align:center;font-weight:500}
+.segno{position:absolute;left:0;top:0;opacity:0;visibility:hidden;pointer-events:none;font-size:.9375rem;font-weight:500;white-space:nowrap}
+.segno span{position:absolute;left:0;bottom:3.2rem;translate:-50%}
+.segno::before{content:'';position:absolute;bottom:.4rem;left:0;width:1px;height:2.5rem;background:linear-gradient(transparent,var(--testo))}
+.segno[data-strato=dorso] span{translate:-78%}
+.segno.alto span{bottom:5.2rem}.segno.alto::before{height:4.5rem}
 
 .capitolo{display:grid;grid-template-columns:minmax(0,1fr) 50vw;padding-left:var(--lato)}
 .capitolo .palco{grid-area:1/2}
-.capitolo .palco.pieno{top:0;height:100svh}
 .capitolo .testo{grid-area:1/1;padding:calc(var(--testata) + 9svh) clamp(1.5rem,5vw,5rem) 9svh 0;min-height:112svh;display:flex;flex-direction:column;justify-content:center;gap:1.4rem}
 .segmenti{display:flex;gap:.2rem;padding:.25rem;background:#2a2a2dcc;border-radius:99rem;width:fit-content;max-width:100%}
 .segmenti label{position:relative;cursor:pointer}
@@ -62,12 +81,6 @@ main{position:relative;z-index:1}
 input[type=radio]{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
 .segmenti :checked+span{background:#f5f5f7;color:#1d1d1f}
 :is(.segmenti,.scelte,.paga,.pastiglie) :focus-visible+span{outline:3px solid var(--link);outline-offset:3px}
-.foto canvas{display:block;width:100%;height:auto;border-radius:1.75rem;background:#0d1020}
-.foto figcaption{margin-top:.8rem;min-height:3em}
-.luce dt{font-size:.9375rem;color:var(--tenue)}
-.luce dd{margin:0;display:flex;align-items:center;gap:1rem;font-weight:640;font-variant-numeric:tabular-nums}
-.barra{flex:1;height:.6rem;border-radius:.3rem;background:#2a2a2d;overflow:hidden}
-.barra i{display:block;height:100%;background:var(--testo);transform-origin:left;transition:transform .6s var(--curva)}
 .autonomia{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .autonomia :is(th,td){text-align:left;padding:.8rem 1rem .8rem 0;border-top:1px solid var(--filo);vertical-align:bottom;font-weight:500}
 .autonomia thead :is(th,td){border:0;color:var(--tenue);font-size:.9375rem;padding-bottom:.4rem}
@@ -133,11 +146,16 @@ dialog::backdrop{background:#0008}
 /* senza WebGL: immagini fisse del nostro modello */
 .senza3d #tela{display:none}
 .senza3d .palco{background:var(--render) center/contain no-repeat;background-origin:content-box;padding:2rem}
-.senza3d .palco.pieno{background-size:cover;padding:0}
+/* senza 3D il film diventa una pagina normale, tutta leggibile */
+.senza3d .film{height:auto}
+.senza3d .film .palco{position:relative;height:auto;overflow:visible;background-size:auto 60svh;background-position:center 11rem;padding:calc(var(--testata) + 3rem) var(--lato) 4rem;display:grid;gap:4rem}
+.senza3d .battuta{position:relative;inset:auto;opacity:1;visibility:visible;transform:none;width:auto;justify-items:center;text-align:center}
+.senza3d .battuta.piede{margin-top:62svh}.senza3d .segno,.senza3d .scorri,.senza3d .mirino{display:none}
 
 @media(prefers-reduced-motion:no-preference){
-  .apertura h1,.promessa{animation:sali 1s var(--curva) backwards}.promessa{animation-delay:.12s}
-  @keyframes sali{from{translate:0 1.4rem}}
+  .testa h1,.testa p{animation:sali 1.4s var(--curva) backwards}.testa p{animation-delay:.15s}
+  @keyframes sali{from{translate:0 1.2rem}}
+  .scorri::after{animation:cola 2.4s var(--curva) infinite}@keyframes cola{from{scale:1 0}60%{scale:1}to{scale:1;opacity:0}}
 }
 @media(prefers-reduced-motion:reduce){*,:root{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
@@ -146,10 +164,20 @@ dialog::backdrop{background:#0008}
   :root{--testata:3.25rem}
   .nome{font-size:1rem}.testata{gap:.55rem}.avviso{font-size:.75rem;padding:.1rem .4rem}
   .compra-testo{display:none}.azione.compra{padding-inline:.8rem;font-size:.9375rem}
-  .apertura{padding-top:calc(var(--testata) + 3svh)}.apertura h1{font-size:13.2vw}
-  #tela{z-index:5}#fotocamera::before{display:none}main{z-index:auto}
+  #tela{z-index:5}main{z-index:auto}
+  .film .palco{z-index:6}
+  .testa{top:calc(var(--testata) + 4svh)}
+  .battuta h2{font-size:clamp(2rem,9.4vw,2.75rem)}
+  .sinistra{top:auto;bottom:6svh;transform:none;width:auto;right:var(--lato);gap:.8rem;text-align:center;justify-items:center}
+  .sinistra::before{content:'';position:absolute;z-index:-1;inset:-5rem -20vw -6svh;background:linear-gradient(transparent,#000000c0 40%,#000)}
+  .basso{bottom:6svh}.mirino .segmenti{width:auto}.mirino .segmenti span{padding:0 .95rem}
+  .segno,.segno.alto{font-size:.8125rem}
+  .segno span,.segno.alto span{bottom:auto;top:0;translate:0 -50%!important;left:1.6rem;background:#1d1d1fd9;padding:.25rem .55rem;border-radius:.5rem}
+  .segno::before,.segno.alto::before{bottom:auto;top:0;left:0;width:1.5rem;height:1px;background:var(--testo)}
+  .segno[data-strato=corpo] span{left:1.6rem!important;right:auto!important}.segno[data-strato=corpo]::before{left:0!important;right:auto!important}.segno[data-strato=vapore] span{left:auto;right:1.6rem}.segno[data-strato=vapore]::before{left:auto;right:0}
+  .segno[data-lato=s] span{left:auto;right:1.6rem}.segno[data-lato=s]::before{left:auto;right:0}
   .capitolo,.componi{display:block;padding:0}
-  .capitolo .palco,.capitolo .palco.pieno{position:relative;top:0;height:58svh}
+  .capitolo .palco{position:relative;top:0;height:58svh}
   .capitolo .palco.reale{height:min(74svh,38rem)}
   .capitolo .testo{min-height:0;padding:2.2rem var(--lato) 4.5rem;gap:1.2rem}
   .segmenti{width:100%}.segmenti label{flex:1}.segmenti span{padding:0 .4rem}
@@ -160,4 +188,10 @@ dialog::backdrop{background:#0008}
   .componi .conto .azione{width:100%}
   .scheda,footer{grid-template-columns:1fr}
   .specifiche{font-size:.9375rem}.specifiche :is(td,th){padding-right:.7rem}
+}
+/* telefono in orizzontale: poco spazio in altezza */
+@media(max-height:560px) and (min-width:600px){
+  .testa h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.testa .promessa,.scorri,.segno,.mirino .nota,.strati .nota{display:none!important}
+  .piede,.basso{bottom:4svh;gap:.5rem}.battuta h2{font-size:1.75rem}.battuta p{font-size:1rem}.azione.grande{min-height:46px;padding-block:.5rem}
+  .mirino{top:calc(var(--testata) + .6rem);gap:.4rem}.valore{font-size:1.6rem}.scelta legend{margin-bottom:.3rem}
 }

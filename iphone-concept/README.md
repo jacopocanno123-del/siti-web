@@ -2,7 +2,7 @@
 
 **Concept di restyling non ufficiale.** Non è un sito di Apple e non è affiliato, sponsorizzato o approvato da Apple Inc. Non vende nulla e non raccoglie dati.
 
-Il modello 3D e gli sfondi del telefono derivano dal file per la realtà aumentata pubblicato da Apple e restano di Apple Inc. Pagina, regia 3D, configuratore e foto simulata sono nostri. Tenere privata la repository.
+Il modello 3D e gli sfondi del telefono derivano dal file per la realtà aumentata pubblicato da Apple e restano di Apple Inc. Pagina, regia 3D, città notturna, componenti interni e configuratore sono nostri. L'interno del telefono è un'illustrazione, non la disposizione reale dei pezzi. Tenere privata la repository.
 
 ## Comandi
 - `npm install`, poi `npm run dev`: sviluppo
@@ -12,8 +12,11 @@ Il modello 3D e gli sfondi del telefono derivano dal file per la realtà aumenta
 ## Dove sta cosa
 - `src/dati.js`: prezzi e testi delle scelte
 - `src/modello.js`: telefono, finiture, lamelle, luci
-- `src/scena.js`: posizioni del telefono in ogni sezione
-- `src/foto.js`: foto simulata del diaframma
+- `src/scena.js`: la regia, cioè il film legato allo scorrimento e le sezioni dopo
+- `src/tempi.js`: durata del film e soste per il movimento ridotto
+- `src/lettere.js`: «Pro» cromato
+- `src/citta.js`: città di luci, sfocatura e passaggio al chip
+- `src/interno.js`: scheda, batteria, camera di vapore
 - `vetrina/`: immagini da mostrare
 
 Strategia in `STRATEGIA.md`, avanzamento in `STATO.md`.
